@@ -38,9 +38,10 @@ LINK_RE = re.compile(r'\[([^\]]+)\]\(([^)\s]+)(?:[ \t]+"[^"]*")?\)')
 AUTOLINK_RE = re.compile(r"<((?:https?|mailto|ftp)://[^\s<>]+)>")
 BARE_URL_RE = re.compile(r"(?<![\w(])(https?://[^\s<>()]+)")
 BOLD_STAR_RE = re.compile(r"\*\*(?=\S)(.+?)(?<=\S)\*\*", re.DOTALL)
+BOLD_ITALIC_STAR_RE = re.compile(r"\*\*\*(?=\S)(.+?)(?<=\S)\*\*\*", re.DOTALL)
 BOLD_UNDER_RE = re.compile(r"__(?=\S)(.+?)(?<=\S)__", re.DOTALL)
 ITALIC_STAR_RE = re.compile(r"(?<!\*)\*(?=\S)([^*\n]+?)(?<=\S)\*(?!\*)")
-ITALIC_UNDER_RE = re.compile(r"(?<!_)_(?=\S)([^_\n]+?)(?<=\S)_(?!_)")
+ITALIC_UNDER_RE = re.compile(r"(?<![A-Za-z0-9_])_(?=\S)([^_\n]+?)(?<=\S)_(?![A-Za-z0-9_])")
 STRIKE_RE = re.compile(r"~~(?=\S)(.+?)(?<=\S)~~", re.DOTALL)
 ESCAPE_RE = re.compile(r"\\([\\`*_{}\[\]()#+\-.!|~<>])")
 
@@ -356,6 +357,7 @@ def inline_markup(text, with_links=True):
     plain = LINK_RE.sub(link_repl, plain)
     plain = BARE_URL_RE.sub(lambda m: stash("link", trim_url(m.group(1))), plain)
     plain = STRIKE_RE.sub(lambda m: stash("strike", m.group(1)), plain)
+    plain = BOLD_ITALIC_STAR_RE.sub(lambda m: stash("bolditalic", m.group(1)), plain)
     plain = BOLD_STAR_RE.sub(lambda m: stash("bold", m.group(1)), plain)
     plain = BOLD_UNDER_RE.sub(lambda m: stash("bold", m.group(1)), plain)
     plain = ITALIC_STAR_RE.sub(lambda m: stash("italic", m.group(1)), plain)
@@ -372,6 +374,8 @@ def inline_markup(text, with_links=True):
                            f'{escape_markup(payload)}</span>')
             elif kind == "bold":
                 out.append(f"<b>{render(payload)}</b>")
+            elif kind == "bolditalic":
+                out.append(f"<b><i>{render(payload)}</i></b>")
             elif kind == "italic":
                 out.append(f"<i>{render(payload)}</i>")
             elif kind == "strike":

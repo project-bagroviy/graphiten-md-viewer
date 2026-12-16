@@ -29,13 +29,8 @@ CLASS_ZOOM_BUTTON = "md-zoom-button"
 CLASS_POPOVER_ROW = "md-popover-row"
 CLASS_FULLSCREEN = "is-fullscreen"
 
-FONT_SANS = (
-    '-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", '
-    "Helvetica, Arial, sans-serif"
-)
-FONT_MONO = (
-    'ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas, monospace'
-)
+FONT_SANS = info.FONT_SANS_SCSS
+FONT_MONO = info.FONT_MONO_SCSS
 
 # Pango attributes take a single family; the first entry that resolves on
 # common Linux setups (Noto Sans; DejaVu Sans Mono) is used for the view.

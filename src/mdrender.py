@@ -159,6 +159,11 @@ def find_links(markup):
 def tag_properties(style, font_px):
     """Gtk.TextTag properties for one STYLES row."""
     properties = {}
+    # Line height comes from above/below line padding: Gtk.TextTag has no line-height.
+    extra = round((info.LINE_HEIGHT - 1.0) * font_px / 2.0)
+    if style.get("size", 1.0) == 1.0:
+        properties["pixels-above-lines"] = extra
+        properties["pixels-below-lines"] = extra
     if "family" in style:
         properties["family"] = FONT_FAMILIES[style["family"]]
     if "size" in style and style["size"] != 1.0:
@@ -271,7 +276,7 @@ def _render_inline(document, tag, text, indent=None, prefix=""):
 
 
 def _render_plain(document, tag, text, indent=None):
-    markup, spans = find_links(inline_markup(text, with_links=False))
+    markup, spans = find_links(inline_markup(text, with_links=True))
     document.add_line(tag, markup, spans, indent)
 
 
@@ -303,7 +308,7 @@ def _render_quote(document, block):
         if not line.strip():
             document.add_line("md-quote", escape_markup(QUOTE_BAR))
             continue
-        markup, spans = find_links(inline_markup(line.lstrip(), with_links=False))
+        markup, spans = find_links(inline_markup(line.lstrip(), with_links=True))
         shift = len(QUOTE_PREFIX)
         shifted = [(start + shift, finish + shift, url) for start, finish, url in spans]
         document.add_line("md-quote", f"{escape_markup(QUOTE_PREFIX)}{markup}", shifted)
@@ -316,7 +321,7 @@ def _render_table(document, block):
     for row_index, row in enumerate([header] + block["rows"]):
         cells = []
         for column in range(width):
-            body = inline_markup(row[column] if column < len(row) else "", with_links=False)
+            body = inline_markup(row[column] if column < len(row) else "", with_links=True)
             cells.append(f"<b>{body}</b>" if row_index == 0 else body)
         document.add_line("md-table", f" {bar} ".join(cells))
         if row_index == 0:

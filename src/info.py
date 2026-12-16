@@ -14,8 +14,6 @@ WINDOW_MIN_HEIGHT = 320
 # Text zoom: one index into ZOOM_STEPS; 100% is the middle step.
 ZOOM_STEPS = (0.875, 1.0, 1.125, 1.25, 1.5)
 ZOOM_DEFAULT_INDEX = 1
-ZOOM_LABEL = "100%"
-
 # Limits keep pathological input from stalling layout.
 MARKDOWN_MAX_BYTES = 1024 * 1024
 MARKDOWN_MAX_TAGS = 4000
@@ -32,7 +30,6 @@ BASE_FONT_PX = 16
 LINE_HEIGHT = 1.5
 HEADING_WEIGHT = 600
 
-PAGE_MAX_WIDTH = 820
 MARGIN_X = 32
 MARGIN_Y = 28
 
