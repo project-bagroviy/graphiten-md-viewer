@@ -21,7 +21,7 @@
   `-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif`;
   code stack: `ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas, monospace`.
   Base 16 px, line-height ~1.45, headings weight 600.
-- **Graphiten Midnight colours.** Window `#050608`, header `#12151a`, text
+- **Graphiten Midnight colours.** Window `#050608`, header `#414448` (midnight `#12151a` lightened 20%), text
   `#dce1e7`, selection `#1e3a5f`, accent `rgba(53,132,228,0.26)`, hover
   `rgba(53,132,228,0.12)`. Scheme `Adw.ColorScheme.FORCE_DARK`.
 - **Native window.** `Adw.ApplicationWindow` + `Adw.HeaderBar` (CSD) with the

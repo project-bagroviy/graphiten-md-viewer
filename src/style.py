@@ -73,9 +73,17 @@ headerbar windowcontrols > button {{
     min-height: {HEADER_BUTTON}px;
     min-width: {HEADER_BUTTON}px;
     padding: {HEADER_WC_PAD}px;
+    color: {info.COLOR_ICON};
 }}
 headerbar windowcontrols > button > image {{
     padding: {HEADER_WC_PAD}px;
+    color: {info.COLOR_ICON};
+}}
+headerbar windowcontrols > button:hover {{
+    background-color: {info.COLOR_HOVER};
+}}
+headerbar windowcontrols > button:active {{
+    background-color: {info.COLOR_ACCENT};
 }}
 headerbar button.{CLASS_ZOOM_BUTTON} {{
     min-width: {ZOOM_BUTTON_WIDTH}px;
@@ -83,6 +91,7 @@ headerbar button.{CLASS_ZOOM_BUTTON} {{
     font-family: {FONT_SANS};
     font-size: {chrome_px}px;
     font-weight: 600;
+    color: {info.COLOR_ICON};
 }}
 headerbar button.{CLASS_ZOOM_BUTTON}:hover {{
     background-color: {info.COLOR_HOVER};

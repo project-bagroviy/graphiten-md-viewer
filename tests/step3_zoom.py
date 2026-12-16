@@ -76,6 +76,10 @@ def main():
           and info.COLOR_SELECTION_FG in css)
     check("3l CSS содержит акцент и hover",
           info.COLOR_ACCENT in css and info.COLOR_HOVER in css)
+    check("3l1 шапка светлее midnight-базы на 20% (#414448) и кнопки белые",
+          info.COLOR_HEADER == "#414448" and info.COLOR_ICON == "#ffffff"
+          and f"color: {info.COLOR_ICON}" in css,
+          f"header={info.COLOR_HEADER} icon={info.COLOR_ICON}")
     check("3m CSS объявляет sans-стек GitHub",
           "-apple-system" in css and "BlinkMacSystemFont" in css
           and '"Segoe UI"' in css and '"Noto Sans"' in css and "sans-serif" in css)

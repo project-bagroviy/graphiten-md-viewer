@@ -34,7 +34,8 @@ MARGIN_Y = 18
 
 # Midnight palette (Graphiten 1.0.0).
 COLOR_BG = "#050608"
-COLOR_HEADER = "#12151a"
+COLOR_HEADER = "#414448"  # midnight #12151a lightened 20% toward white
+COLOR_ICON = "#ffffff"
 COLOR_FG = "#dce1e7"
 COLOR_SELECTION = "#1e3a5f"
 COLOR_SELECTION_FG = "#dce1e7"
