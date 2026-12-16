@@ -51,7 +51,7 @@ def main():
         ("bullet", "- item\n- item2", ["md-list", "md-plain", "md-list"]),
         ("ordered", "1. one\n2. two", ["md-list", "md-plain", "md-list"]),
         ("quote", "> q1\n> q2", ["md-quote", "md-quote"]),
-        ("fenced code", "```py\na = 1\nb = 2\n```", ["md-code-block", "md-code-block"]),
+        ("fenced code", "```py\na = 1\nb = 2\n```", ["md-code-lang", "md-code-block", "md-code-block"]),
         ("indented code", "    a = 1\n    b = 2", ["md-code-block", "md-code-block"]),
         ("rule", "---", ["md-rule"]),
         ("table", "| A | B |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |",
@@ -93,7 +93,7 @@ def main():
 
     _, doc = layout("```py\nx = 1\n\n```")
     check("2j пустая строка внутри кода сохраняется",
-          doc.line_plain == ["x = 1", " "], repr(doc.line_plain))
+          doc.line_plain == ["py", "x = 1", " "], repr(doc.line_plain))
 
     doc = mdrender.render_markdown("# T\n\n```\ncode\n```", font_px=24.0)
     check("2k font_px сохраняется в документе", doc.font_px == 24.0)

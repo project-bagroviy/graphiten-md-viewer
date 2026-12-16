@@ -68,6 +68,8 @@ STYLES = {
     "md-list": {"family": "sans", "size": 1.0,
                 "left": 8, "indent": 0,
                 "top": LIST_MARGIN, "bottom": LIST_MARGIN},
+    "md-code-lang": {"family": "mono", "size": 0.75, "foreground": "#8b949e",
+                     "left": 16, "indent": 0, "top": 2, "bottom": 2},
     "md-code-block": {"family": "mono", "size": 0.875,
                       "left": 16, "indent": 0,
                       "top": 2, "bottom": 2,
@@ -184,8 +186,7 @@ def tag_properties(style, font_px):
         # Padding around a code/table block (above/below the first/last line).
         properties["pixels-above-lines"] = style["pad"]
         properties["pixels-below-lines"] = style["pad"]
-    # left/indent are in px (not em): they used to be scaled by font_px and
-    # produced ~380 px of indent at 16 px, which read as broken layout.
+    # left/indent are absolute pixels (not scaled by the font size).
     if "left" in style:
         properties["left-margin"] = int(style["left"])
     if "indent" in style:
@@ -300,6 +301,9 @@ def render_block(document, block):
     elif kind == "table":
         _render_table(document, block)
     elif kind == "code":
+        lang = (block.get("lang") or "").strip()
+        if lang:
+            document.add_line("md-code-lang", escape_markup(lang))
         for line in (block["text"] or " ").split("\n"):
             document.add_line("md-code-block", escape_markup(line) if line else " ")
     elif kind == "rule":
