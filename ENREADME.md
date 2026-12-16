@@ -25,7 +25,9 @@
   `#dce1e7`, selection `#1e3a5f`, accent `rgba(53,132,228,0.26)`, hover
   `rgba(53,132,228,0.12)`. Scheme `Adw.ColorScheme.FORCE_DARK`.
 - **Native window.** `Adw.ApplicationWindow` + `Adw.HeaderBar` (CSD) with the
-  stock Graphiten window controls. `F11` toggles fullscreen (no extra button).
+  stock Graphiten window controls. Window corners are rounded (12 px) and
+  square up without gaps when maximized or tiled. `F11` toggles fullscreen
+  (no extra button).
   The window title is the file name.
 - **Links** open in the system browser (`http://`, `https://`, `mailto:`).
 - **No network, accounts, telemetry or settings.** Nothing is written to

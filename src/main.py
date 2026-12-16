@@ -120,6 +120,8 @@ class ViewerApplication(Adw.Application):
         window.add_css_class(style.CLASS_VIEWER_WINDOW)
         window.set_size_request(info.WINDOW_MIN_WIDTH, info.WINDOW_MIN_HEIGHT)
         window.connect("close-request", self.on_window_close)
+        window.connect("notify::fullscreened", self._update_window_shape)
+        window.connect("notify::maximized", self._update_window_shape)
         self.window = window
 
         title_box = self.build_title_widget()
@@ -268,6 +270,13 @@ class ViewerApplication(Adw.Application):
         self.zoom_rows["zoom-in"].set_sensitive(self.zoom_index < len(info.ZOOM_STEPS) - 1)
         self.zoom_rows["zoom-out"].set_sensitive(self.zoom_index > 0)
         self.zoom_rows["zoom-reset"].set_sensitive(self.zoom_index != info.ZOOM_DEFAULT_INDEX)
+
+    def _update_window_shape(self, window, _pspec=None):
+        """Rounded corners with CSD; squared when fullscreen, tiled or maximized."""
+        if window.is_fullscreen():
+            window.add_css_class(style.CLASS_FULLSCREEN)
+        else:
+            window.remove_css_class(style.CLASS_FULLSCREEN)
 
     def on_toggle_fullscreen(self, *_args):
         if self.window.is_fullscreen():

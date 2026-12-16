@@ -27,6 +27,7 @@ CLASS_VIEW = "md-view"
 CLASS_SOURCE = "md-source"
 CLASS_ZOOM_BUTTON = "md-zoom-button"
 CLASS_POPOVER_ROW = "md-popover-row"
+CLASS_FULLSCREEN = "is-fullscreen"
 
 FONT_SANS = (
     '-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", '
@@ -164,32 +165,47 @@ window.csd > toolbarview > .top-bar > windowhandle > box > headerbar {{
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
 }}
+window.csd > .titlebar,
 window.csd > toolbarview > .top-bar > windowhandle > box > headerbar {{
     border-top-left-radius: {radius};
     border-top-right-radius: {radius};
 }}
+/* Maximized: no corners, the window touches the screen edges. */
 window.csd.maximized,
 window.csd.maximized .background,
 window.csd.maximized > toolbarview,
 window.csd.maximized > toolbarview > .top-bar,
-window.csd.maximized > toolbarview > .top-bar > windowhandle > box > headerbar,
-window.fullscreen,
-window.fullscreen .background,
-window.fullscreen > toolbarview,
-window.fullscreen > toolbarview > .top-bar,
-window.fullscreen > toolbarview > .top-bar > windowhandle > box > headerbar,
-window.csd.tiled > toolbarview > .top-bar,
-window.csd.tiled > toolbarview > .top-bar > windowhandle > box > headerbar {{
+window.csd.maximized > toolbarview > .top-bar > windowhandle > box > headerbar {{
     border-radius: 0;
 }}
+/* Tiled: corners only on the free sides. */
 window.csd.tiled,
 window.csd.tiled .background,
-window.csd.tiled > toolbarview {{
+window.csd.tiled > toolbarview,
+window.csd.tiled > toolbarview > .top-bar {{
     border-radius: {radius};
 }}
+window.csd.tiled > toolbarview > .top-bar,
+window.csd.tiled > toolbarview > .top-bar > windowhandle > box > headerbar {{
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+}}
+window.csd.tiled > .titlebar,
 window.csd.tiled > toolbarview > .top-bar > windowhandle > box > headerbar {{
     border-top-left-radius: {radius};
     border-top-right-radius: {radius};
+}}
+/* Fullscreen: no corners at all (the desktop would show through them). */
+window.is-fullscreen,
+window.is-fullscreen .background,
+window.is-fullscreen > toolbarview,
+window.is-fullscreen > toolbarview > .top-bar,
+window.is-fullscreen.tiled > toolbarview > .top-bar,
+window.is-fullscreen.tiled > toolbarview > .top-bar > windowhandle > box > headerbar,
+window.is-fullscreen.maximized > toolbarview > .top-bar,
+window.is-fullscreen.maximized > toolbarview > .top-bar > windowhandle > box > headerbar,
+window.is-fullscreen > toolbarview > .top-bar > windowhandle > box > headerbar {{
+    border-radius: 0;
 }}
 """
 
