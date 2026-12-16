@@ -54,6 +54,11 @@ headerbar {{
 }}
 headerbar .title, headerbar .subtitle {{
     color: {info.COLOR_FG};
+    font-family: {FONT_SANS};
+}}
+headerbar .title {{
+    font-size: {chrome_px + 2}px;
+    font-weight: 600;
 }}
 headerbar button {{
     min-width: {HEADER_BUTTON}px;
