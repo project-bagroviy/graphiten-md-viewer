@@ -31,10 +31,6 @@ CLASS_FULLSCREEN = "is-fullscreen"
 FONT_SANS = info.FONT_SANS_SCSS
 FONT_MONO = info.FONT_MONO_SCSS
 
-# Pango attributes take a single family; the first entry that resolves on
-# common Linux setups (Noto Sans; DejaVu Sans Mono) is used for the view.
-PANGO_SANS = '"Noto Sans", "DejaVu Sans", sans-serif'
-PANGO_MONO = '"DejaVu Sans Mono", "Noto Mono", monospace'
 
 RADIUS_WINDOW = 12
 RADIUS_ROW = 8

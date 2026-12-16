@@ -16,7 +16,6 @@ ZOOM_STEPS = (0.875, 1.0, 1.125, 1.25, 1.5)
 ZOOM_DEFAULT_INDEX = 1
 # Limits keep pathological input from stalling layout.
 MARKDOWN_MAX_BYTES = 1024 * 1024
-MARKDOWN_MAX_TAGS = 4000
 
 # Font stacks: GTK resolves the first installed family, so the CSS mirrors GitHub.
 FONT_SANS_SCSS = (
@@ -41,4 +40,3 @@ COLOR_SELECTION = "#1e3a5f"
 COLOR_SELECTION_FG = "#dce1e7"
 COLOR_ACCENT = "rgba(53, 132, 228, 0.26)"
 COLOR_HOVER = "rgba(53, 132, 228, 0.12)"
-COLOR_LINK = "#58a6ff"

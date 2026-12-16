@@ -12,15 +12,6 @@ import re
 
 import info
 
-BLOCK_KINDS = (
-    "heading",
-    "paragraph",
-    "list_item",
-    "quote",
-    "code",
-    "rule",
-    "table",
-)
 
 TABLE_SEPARATOR_RE = re.compile(r"^[ \t]*\|?[ \t]*:?-{1,}:?[ \t]*(\|[ \t]*:?-{1,}:?[ \t]*)*\|?[ \t]*$")
 TABLE_SEPARATOR_SHORT_RE = re.compile(r"^[ \t]*\|?[ \t]*:?-{1,2}:?[ \t]*(\|[ \t]*:?-{1,2}:?[ \t]*)*\|?[ \t]*$")
