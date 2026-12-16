@@ -64,7 +64,6 @@ class ViewerApplication(Adw.Application):
         self.view = None
         self.header = None
         self.title_label = None
-        self.source_label = None
         self.zoom_button = None
         self.zoom_button_label = None
         self.zoom_popover = None
@@ -173,21 +172,14 @@ class ViewerApplication(Adw.Application):
     def build_title_widget(self):
         title_label = Gtk.Label(label=info.APP_NAME, css_classes=["title"],
                                 ellipsize=Pango.EllipsizeMode.MIDDLE)
-        source_label = Gtk.Label(css_classes=[style.CLASS_SOURCE], visible=False,
-                                 ellipsize=Pango.EllipsizeMode.MIDDLE)
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER)
-        box.append(title_label)
-        box.append(source_label)
         self.title_label = title_label
-        self.source_label = source_label
-        return box
+        return title_label
 
     def show_source(self, text, title, source):
         self.document = mdrender.render_markdown(text, font_px_for(self.zoom_index))
         self.document.apply(self.view.get_buffer())
         self.title_label.set_label(title)
-        self.source_label.set_label(source)
-        self.source_label.set_visible(bool(source))
+        self.title_label.set_tooltip_text(source or None)
         self.window.set_title(title)
 
     def load_path(self, path):

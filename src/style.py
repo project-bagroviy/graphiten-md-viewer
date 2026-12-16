@@ -24,7 +24,6 @@ import info
 
 CLASS_VIEWER_WINDOW = "md-viewer-window"
 CLASS_VIEW = "md-view"
-CLASS_SOURCE = "md-source"
 CLASS_ZOOM_BUTTON = "md-zoom-button"
 CLASS_POPOVER_ROW = "md-popover-row"
 CLASS_FULLSCREEN = "is-fullscreen"
@@ -39,9 +38,12 @@ PANGO_MONO = '"DejaVu Sans Mono", "Noto Mono", monospace'
 
 RADIUS_WINDOW = 12
 RADIUS_ROW = 8
-HEADER_BUTTON = 32
-CHROME_FONT_PX = 14
-ZOOM_BUTTON_WIDTH = 76
+# Thin header, like Graphiten 1.2.3 toolbar_size=small (28 px, buttons 20 px).
+HEADER_HEIGHT = 28
+HEADER_BUTTON = 20
+HEADER_WC_PAD = 2
+CHROME_FONT_PX = 12
+ZOOM_BUTTON_WIDTH = 64
 
 
 def _header_css(chrome_px):
@@ -50,24 +52,38 @@ headerbar {{
     background-color: {info.COLOR_HEADER};
     color: {info.COLOR_FG};
     font-family: {FONT_SANS};
+    min-height: {HEADER_HEIGHT}px;
     box-shadow: inset 0 -1px 0 #000000;
+}}
+headerbar > windowhandle > box {{
+    padding-top: 0;
+    padding-bottom: 0;
 }}
 headerbar .title, headerbar .subtitle {{
     color: {info.COLOR_FG};
     font-family: {FONT_SANS};
 }}
 headerbar .title {{
-    font-size: {chrome_px + 2}px;
+    font-size: {chrome_px}px;
     font-weight: 600;
 }}
 headerbar button {{
     min-width: {HEADER_BUTTON}px;
     min-height: {HEADER_BUTTON}px;
+    padding: 2px 4px;
     border-radius: {RADIUS_ROW}px;
+}}
+headerbar windowcontrols > button {{
+    min-height: {HEADER_BUTTON}px;
+    min-width: {HEADER_BUTTON}px;
+    padding: {HEADER_WC_PAD}px;
+}}
+headerbar windowcontrols > button > image {{
+    padding: {HEADER_WC_PAD}px;
 }}
 headerbar button.{CLASS_ZOOM_BUTTON} {{
     min-width: {ZOOM_BUTTON_WIDTH}px;
-    padding: 0 10px;
+    padding: 0 8px;
     font-family: {FONT_SANS};
     font-size: {chrome_px}px;
     font-weight: 600;
@@ -105,11 +121,6 @@ popover button.{CLASS_POPOVER_ROW}:disabled {{
 
 def _document_css():
     return f"""
-.{CLASS_SOURCE} {{
-    font-family: {FONT_SANS};
-    color: {info.COLOR_FG};
-    opacity: 0.6;
-}}
 window.{CLASS_VIEWER_WINDOW},
 window.{CLASS_VIEWER_WINDOW} .background,
 window.{CLASS_VIEWER_WINDOW} > toolbarview {{

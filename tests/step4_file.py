@@ -75,8 +75,8 @@ def main():
         check("4c заголовок окна = имя файла без каталога",
               window.get_title() == "Заметка про Graphiten.md", window.get_title())
         check("4d подпись title-виджета", app.title_label.get_label() == "Заметка про Graphiten.md")
-        check("4e путь показан под заголовком",
-              app.source_label.get_visible() and app.source_label.get_label() == sample)
+        check("4e путь — в тултипе заголовка (шапка в одну строку)",
+              app.title_label.get_tooltip_text() == sample)
         text = buffer_text(app.view)
         check("4f markdown отрендерен: заголовок без «#»", "Привет" in text and "# Привет" not in text,
               text[:60])
@@ -95,7 +95,8 @@ def main():
         pump(30)
         check("4k отсутствующий файл: не падает, сообщение и имя в заголовке",
               ok is False and "Не удалось открыть файл" in buffer_text(app.view)
-              and window.get_title() == "нет-такого.md" and app.source_label.get_visible() is False)
+              and window.get_title() == "нет-такого.md"
+              and not app.title_label.get_tooltip_text())
         check("4l путь сбрасывается после ошибки", app.path is None)
 
         binary = os.path.join(work, "бинарный.md")

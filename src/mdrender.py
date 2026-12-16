@@ -41,6 +41,8 @@ QUOTE_BAR = "▎"
 QUOTE_PREFIX = QUOTE_BAR + " "
 LIST_BULLET = "• "
 CODE_COLOR = "#dce1e7"
+CODE_BG = "#12151a"
+TABLE_BG = "#0d1015"
 FONT_FAMILIES = {
     "sans": "'Noto Sans', 'DejaVu Sans', sans-serif",
     "mono": "'DejaVu Sans Mono', 'Noto Mono', monospace",
@@ -68,10 +70,12 @@ STYLES = {
                 "top": LIST_MARGIN, "bottom": LIST_MARGIN},
     "md-code-block": {"family": "mono", "size": 0.875,
                       "left": CODE_MARGIN, "indent": CODE_INDENT,
-                      "top": CODE_MARGIN, "bottom": CODE_MARGIN},
-    "md-table": {"family": "sans", "size": 0.875,
-                 "left": TABLE_MARGIN, "indent": TABLE_INDENT,
-                 "top": LIST_MARGIN, "bottom": LIST_MARGIN},
+                      "top": 2, "bottom": 2,
+                      "background": CODE_BG, "pad": 8},
+    "md-table": {"family": "mono", "size": 0.875,
+                 "left": TABLE_MARGIN, "indent": 0,
+                 "top": 2, "bottom": 2,
+                 "background": TABLE_BG},
     "md-rule": {"family": "sans", "size": 0.85,
                 "top": PARAGRAPH_MARGIN, "bottom": PARAGRAPH_MARGIN},
     "md-link": {"underline": Pango.Underline.SINGLE},
@@ -174,6 +178,8 @@ def tag_properties(style, font_px):
         properties["foreground"] = style["foreground"]
     if "underline" in style:
         properties["underline"] = style["underline"]
+    if "background" in style:
+        properties["paragraph-background"] = style["background"]
     if "left" in style:
         properties["left-margin"] = int(round(style["left"] * font_px))
     if "indent" in style:
@@ -289,8 +295,7 @@ def render_block(document, block):
         _render_table(document, block)
     elif kind == "code":
         for line in (block["text"] or " ").split("\n"):
-            document.add_line("md-code-block",
-                              f'<span foreground="{CODE_COLOR}">{escape_markup(line) if line else " "}</span>')
+            document.add_line("md-code-block", escape_markup(line) if line else " ")
     elif kind == "rule":
         document.add_line("md-rule", escape_markup(RULE_TEXT))
     elif kind == "heading":
@@ -314,18 +319,40 @@ def _render_quote(document, block):
         document.add_line("md-quote", f"{escape_markup(QUOTE_PREFIX)}{markup}", shifted)
 
 
+def _table_cell_width(cell):
+    """Visible width of a table cell (markup stripped)."""
+    return len(markup_to_plain(cell))
+
+
+def _pad_cell(cell, width, align):
+    plain = markup_to_plain(cell)
+    pad = max(0, width - len(plain))
+    if align == "right":
+        return " " * pad + cell
+    if align == "center":
+        left = pad // 2
+        return " " * left + cell + " " * (pad - left)
+    return cell + " " * pad
+
+
 def _render_table(document, block):
+    """Table as a monospace block with computed column widths (GitHub-like rows)."""
     header = block["header"]
     width = len(header)
-    bar = '<span foreground="#8b949e">│</span>'
-    for row_index, row in enumerate([header] + block["rows"]):
-        cells = []
-        for column in range(width):
-            body = inline_markup(row[column] if column < len(row) else "", with_links=True)
-            cells.append(f"<b>{body}</b>" if row_index == 0 else body)
-        document.add_line("md-table", f" {bar} ".join(cells))
+    aligns = block.get("aligns") or ["left"] * width
+    rows = [header] + block["rows"]
+    cells = [[inline_markup(row[c] if c < len(row) else "", with_links=False)
+              for c in range(width)] for row in rows]
+    widths = [max(_table_cell_width(row[c]) for row in cells) for c in range(width)]
+    sep = " ┃ "
+    for row_index, row in enumerate(cells):
+        parts = [_pad_cell(row[c], widths[c], aligns[c] if row_index else "left")
+                 for c in range(width)]
+        line = sep.join(parts).rstrip()
         if row_index == 0:
-            document.add_line("md-table", f'<span foreground="#30363d">{TABLE_SEPARATOR}</span>')
+            line = f"<b>{line}</b>"
+        document.add_line("md-table", line)
+    document.add_line("md-table", "─" * min(72, sum(widths) + len(sep) * (width - 1)))
 
 
 def render(blocks, font_px=info.BASE_FONT_PX):
