@@ -87,12 +87,12 @@ _MARKUP_ENTITIES = (
 def markup_to_plain(markup):
     """Visible text of inline markup.
 
-    Entities are decoded first: mdparse emits literals as entities, so after
-    decoding every remaining ``<tag>`` is real markup.
+    Real markup tags are stripped BEFORE entity decoding: otherwise literal
+    text like ``a &lt; b &amp; c &gt; d`` decodes to ``< b & c >`` and looks
+    like a tag. mdparse emits every literal ``<``/``&`` as an entity, so
+    after stripping the tags any remaining ``<`` is a literal already.
     """
     text = markup
-    for entity, char in _MARKUP_ENTITIES:
-        text = text.replace(entity, char)
     position = 0
     while True:
         head = text.find("<", position)
@@ -107,6 +107,8 @@ def markup_to_plain(markup):
             position = head
         else:
             position = close + 1
+    for entity, char in _MARKUP_ENTITIES:
+        text = text.replace(entity, char)
     return text
 
 

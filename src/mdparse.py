@@ -199,7 +199,10 @@ def parse(source):
             blocks.append({"kind": "code", "text": "\n".join(code), "lang": fence.group(2).strip()})
             continue
 
-        if indent_width(line) >= 4:
+        if indent_width(line) >= 4 and not (
+            blocks and blocks[-1].get("kind") == "list_item"
+            and (BULLET_RE.match(line) or ORDERED_RE.match(line))
+        ):
             code = []
             while index < len(lines):
                 candidate = lines[index]
@@ -267,6 +270,8 @@ def parse(source):
                 candidate = lines[index]
                 if not candidate.strip():
                     break
+                if (BULLET_RE.match(candidate) or ORDERED_RE.match(candidate)) and indent_width(candidate) > indent:
+                    break  # nested list item is a block of its own
                 if indent_width(candidate) >= indent + 2:
                     continuation.append(candidate.strip())
                     index += 1

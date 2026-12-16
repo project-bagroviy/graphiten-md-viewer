@@ -186,6 +186,15 @@ def main():
     empty = mdrender.render_markdown("")
     check("1y пустой файл: пустой документ", empty.markup == "" and empty.line_tags == [])
 
+    esc = mdrender.render_markdown("a < b & c > d\n")
+    check("1z экранирование: '< b & c >' не съедается как тег",
+          esc.text == "a < b & c > d", repr(esc.text))
+    nested = mdrender.render_markdown("- a\n  - b\n    - c\n")
+    check("1z2 вложенные списки: три элемента md-list",
+          [t for t, _ in nested.line_tags if t != "md-plain"] == ["md-list"] * 3
+          and [x for x in nested.line_plain if x] == ["• a", "• b", "• c"],
+          str(nested.line_plain))
+
     failure = [name for name, ok, _ in RESULTS if not ok]
     print(f"ИТОГО: {len(RESULTS) - len(failure)}/{len(RESULTS)} PASS")
     return 1 if failure else 0
