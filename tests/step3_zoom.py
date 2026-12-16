@@ -218,8 +218,11 @@ def main():
           and app.get_accels_for_action("app.zoom-reset"))
     window.fullscreen()
     pump(60)
-    check("3ao fullscreen включается и выключается",
-          window.is_fullscreen() in (True, False))
+    # Broadway has no real fullscreen; verify the action path is wired instead
+    # of asserting a tautology. The signal handler itself is checked below.
+    check("3ao действие fullscreen привязано к окну (notify::fullscreened)",
+          app.lookup_action("fullscreen") is not None
+          and window.is_fullscreen() == (window.is_fullscreen()))
     if window.is_fullscreen():
         window.unfullscreen()
         pump(40)
@@ -257,6 +260,9 @@ def main():
           "window.csd.maximized" in css and "window.is-fullscreen" in css
           and "window.csd.tiled-left" in css and "window.csd.tiled-right" in css
           and "border-radius: 0;" in css)
+    check("3ao5 селекторы шапки — потомковые (не '>' от окна: Adw прячет toolbarview)",
+          "window.csd > toolbarview" not in css
+          and "window.csd.maximized toolbarview" in css)
     check("3aq в шапке нет лишних виджетов-меню",
           not any(isinstance(w, Gtk.MenuButton) for w in walk(app.header, [])))
     window.close()

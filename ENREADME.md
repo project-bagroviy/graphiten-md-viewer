@@ -12,8 +12,12 @@
   scrollable window.
 - **Markdown.** ATX/setext headings, paragraphs, bullet and ordered lists,
   blockquotes (`>`), fenced and indented code, tables, thematic breaks; inline
-  `**bold**`, `*italic*`, `` `code` ``, `~~strike~~`, `[text](url)` links and
-  bare `https://…` URLs.
+  `**bold**`, `*italic*`, `***bold italic***`, `` `code` ``, `~~strike~~`,
+  `[text](url)` links and bare `https://…` URLs.
+  **Code lives in a dedicated zone**: dark card `#12151a`, 16 px indent, language
+  label (when set) above the block; **tables** are a monospace grid with column
+  alignment (`:--:`/`--:`/`--`) and a dark background; text 16 px,
+  `line-height` ~1.45, page margins 24/18 px.
 - **Zoom.** One button in the header (`100%`) opens three actions:
   "Zoom in", "Zoom out", "100%". Steps: 88 / 100 / 112 / 125 / 150 %.
   Shortcuts: `Ctrl++`, `Ctrl+−`, `Ctrl+0`.
@@ -24,11 +28,11 @@
 - **Graphiten Midnight colours.** Window `#050608`, header `#414448` (midnight `#12151a` lightened 20%), text
   `#dce1e7`, selection `#1e3a5f`, accent `rgba(53,132,228,0.26)`, hover
   `rgba(53,132,228,0.12)`. Scheme `Adw.ColorScheme.FORCE_DARK`.
-- **Native window.** `Adw.ApplicationWindow` + `Adw.HeaderBar` (CSD) with the
-  stock Graphiten window controls. Window corners are rounded (12 px) and
-  square up without gaps when maximized or tiled. `F11` toggles fullscreen
-  (no extra button).
-  The window title is the file name.
+- **Stock thin window.** `Adw.ApplicationWindow` + `Adw.HeaderBar` (CSD,
+  28 px header — like `toolbar_size=small` in Graphiten 1.2.3, single line):
+  window controls — as in stock Graphiten. Window corners are rounded (12 px)
+  and square up without gaps when maximized or tiled. `F11` toggles
+  fullscreen. Window title is the file name; the path is in the tooltip.
 - **Links** open in the system browser (`http://`, `https://`, `mailto:`).
 - **No network, accounts, telemetry or settings.** Nothing is written to
   `~/.local/share` or `~/.config`. One environment variable is honoured:
@@ -67,7 +71,7 @@ Application id `io.graphiten.mdviewer`, desktop entry
 | `src/style.py` | single CSS provider: Midnight palette and zoom |
 | `src/main.py` | `ViewerApplication`, window, zoom button, file opening |
 
-Tables (`STYLES`, `ZOOM_STEPS`, `ZOOM_ACTIONS`, `FONTS`) and named signal
+Tables (`STYLES`, `ZOOM_STEPS`, `ZOOM_ACTIONS`, `FONT_FAMILIES`) and named signal
 methods keep the code ready for a C port.
 
 ## Headless tests

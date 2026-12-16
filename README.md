@@ -73,7 +73,7 @@ sudo apt install ./graphiten-md-viewer_1.0.0_all.deb
 | `src/main.py` | `ViewerApplication`, окно, кнопка масштаба, открытие файлов |
 
 Код держится готовым к переносу на C: таблицы `STYLES`, `ZOOM_STEPS`,
-`ZOOM_ACTIONS`, `FONTS`; никаких словарей состояния; сигналы — методы.
+`ZOOM_ACTIONS`, `FONT_FAMILIES`; никаких словарей состояния; сигналы — методы.
 
 ## Тесты (headless)
 

@@ -4,7 +4,6 @@
 APP_ID = "io.graphiten.mdviewer"
 APP_NAME = "Graphiten Midnight Viewer"
 APP_VERSION = "1.0.0"
-APP_DESKTOP_NAME = APP_ID + ".desktop"
 
 WINDOW_DEFAULT_WIDTH = 920
 WINDOW_DEFAULT_HEIGHT = 720

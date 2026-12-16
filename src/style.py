@@ -87,7 +87,7 @@ headerbar windowcontrols > button:active {{
 }}
 headerbar button.{CLASS_ZOOM_BUTTON} {{
     min-width: {ZOOM_BUTTON_WIDTH}px;
-    padding: 0 8px;
+    padding: 0;
     font-family: {FONT_SANS};
     font-size: {chrome_px}px;
     font-weight: 600;
@@ -165,97 +165,94 @@ scrollbar slider:hover {{
 
 
 def window_css():
-    """Window corners: rounded with CSD; squared when maximized or fullscreen."""
+    """Window corners: rounded with CSD; square when maximized/fullscreen/tiled.
+
+    Adw.ApplicationWindow packs the content below several wrapper widgets
+    (AdwDialogHost, AdwBin, AdwBreakpointBin), so a child selector
+    ``window.csd > toolbarview`` never matches. All rules below therefore
+    address descendants, not direct children.
+    """
     radius = f"{RADIUS_WINDOW}px"
+    hb = "toolbarview > .top-bar > windowhandle > box > headerbar"
     return f"""
 window.csd {{
     border-radius: {radius};
 }}
-window.csd .background,
-window.csd > toolbarview,
-window.csd > toolbarview > .top-bar {{
+window.csd.background,
+window.csd toolbarview,
+window.csd toolbarview > .top-bar {{
     border-radius: {radius};
 }}
-window.csd > toolbarview > .top-bar,
-window.csd > toolbarview > .top-bar > windowhandle > box > headerbar,
-window.csd toolbarview > .top-bar > windowhandle > box > headerbar {{
+window.csd {hb},
+window.csd toolbarview > .top-bar,
+window.csd .top-bar {{
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
 }}
-window.csd > .titlebar,
-window.csd > toolbarview > .top-bar > windowhandle > box > headerbar,
-window.csd toolbarview > .top-bar > windowhandle > box > headerbar {{
+window.csd {hb} {{
     border-top-left-radius: {radius};
     border-top-right-radius: {radius};
 }}
 /* Maximized: no corners, the window touches the screen edges. */
 window.csd.maximized,
-window.csd.maximized .background,
-window.csd.maximized > toolbarview,
-window.csd.maximized > toolbarview > .top-bar,
-window.csd.maximized > toolbarview > .top-bar > windowhandle > box > headerbar {{
+window.csd.maximized.background,
+window.csd.maximized toolbarview,
+window.csd.maximized toolbarview > .top-bar,
+window.csd.maximized {hb} {{
     border-radius: 0;
 }}
 /* Tiled: corners only on the free sides. */
 window.csd.tiled,
-window.csd.tiled .background,
-window.csd.tiled > toolbarview,
-window.csd.tiled > toolbarview > .top-bar {{
+window.csd.tiled.background,
+window.csd.tiled toolbarview,
+window.csd.tiled toolbarview > .top-bar {{
     border-radius: {radius};
 }}
-window.csd.tiled > toolbarview > .top-bar,
-window.csd.tiled > toolbarview > .top-bar > windowhandle > box > headerbar {{
+window.csd.tiled {hb} {{
+    border-top-left-radius: {radius};
+    border-top-right-radius: {radius};
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
 }}
-window.csd.tiled > .titlebar,
-window.csd.tiled > toolbarview > .top-bar > windowhandle > box > headerbar {{
-    border-top-left-radius: {radius};
-    border-top-right-radius: {radius};
-}}
 /* GTK adds tiled-top/bottom/left/right for the snapped edges: square those. */
 window.csd.tiled-left,
-window.csd.tiled-left .background,
-window.csd.tiled-left > toolbarview,
-window.csd.tiled-left > toolbarview > .top-bar,
-window.csd.tiled-left > toolbarview > .top-bar > windowhandle > box > headerbar {{
+window.csd.tiled-left.background,
+window.csd.tiled-left toolbarview,
+window.csd.tiled-left toolbarview > .top-bar,
+window.csd.tiled-left {hb} {{
     border-top-left-radius: 0;
     border-bottom-left-radius: 0;
 }}
 window.csd.tiled-right,
-window.csd.tiled-right .background,
-window.csd.tiled-right > toolbarview,
-window.csd.tiled-right > toolbarview > .top-bar,
-window.csd.tiled-right > toolbarview > .top-bar > windowhandle > box > headerbar {{
+window.csd.tiled-right.background,
+window.csd.tiled-right toolbarview,
+window.csd.tiled-right toolbarview > .top-bar,
+window.csd.tiled-right {hb} {{
     border-top-right-radius: 0;
     border-bottom-right-radius: 0;
 }}
 window.csd.tiled-top,
-window.csd.tiled-top .background,
-window.csd.tiled-top > toolbarview,
-window.csd.tiled-top > toolbarview > .top-bar,
-window.csd.tiled-top > toolbarview > .top-bar > windowhandle > box > headerbar {{
+window.csd.tiled-top.background,
+window.csd.tiled-top toolbarview,
+window.csd.tiled-top toolbarview > .top-bar,
+window.csd.tiled-top {hb} {{
     border-top-left-radius: 0;
     border-top-right-radius: 0;
 }}
 window.csd.tiled-bottom,
-window.csd.tiled-bottom .background,
-window.csd.tiled-bottom > toolbarview,
-window.csd.tiled-bottom > toolbarview > .top-bar,
-window.csd.tiled-bottom > toolbarview > .top-bar > windowhandle > box > headerbar {{
+window.csd.tiled-bottom.background,
+window.csd.tiled-bottom toolbarview,
+window.csd.tiled-bottom toolbarview > .top-bar,
+window.csd.tiled-bottom {hb} {{
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
 }}
 /* Fullscreen: no corners at all (the desktop would show through them). */
 window.is-fullscreen,
-window.is-fullscreen .background,
-window.is-fullscreen > toolbarview,
-window.is-fullscreen > toolbarview > .top-bar,
-window.is-fullscreen.tiled > toolbarview > .top-bar,
-window.is-fullscreen.tiled > toolbarview > .top-bar > windowhandle > box > headerbar,
-window.is-fullscreen.maximized > toolbarview > .top-bar,
-window.is-fullscreen.maximized > toolbarview > .top-bar > windowhandle > box > headerbar,
-window.is-fullscreen > toolbarview > .top-bar > windowhandle > box > headerbar {{
+window.is-fullscreen.background,
+window.is-fullscreen toolbarview,
+window.is-fullscreen toolbarview > .top-bar,
+window.is-fullscreen {hb} {{
     border-radius: 0;
 }}
 """

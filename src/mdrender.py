@@ -20,6 +20,8 @@ gi.require_version("Pango", "1.0")
 
 from gi.repository import Pango
 
+import re
+
 import info
 import mdparse
 from mdparse import escape_markup, heading_scale, inline_markup
@@ -162,7 +164,9 @@ def tag_properties(style, font_px):
     properties = {}
     # Line height comes from above/below line padding: Gtk.TextTag has no line-height.
     extra = round((info.LINE_HEIGHT - 1.0) * font_px / 2.0)
-    if style.get("size", 1.0) == 1.0:
+    # Inline-only tags (md-link) must not change line spacing: they apply to
+    # spans inside a line whose block tag already set the paragraph metrics.
+    if style.get("size", 1.0) == 1.0 and "family" in style:
         properties["pixels-above-lines"] = extra
         properties["pixels-below-lines"] = extra
     if "top" in style:
@@ -181,12 +185,6 @@ def tag_properties(style, font_px):
         properties["underline"] = style["underline"]
     if "background" in style:
         properties["paragraph-background"] = style["background"]
-    if "pad" in style:
-        # Padding around a code/table block (above/below the first/last line).
-        if "top" not in style:
-            properties["pixels-above-lines"] = style["pad"]
-        if "bottom" not in style:
-            properties["pixels-below-lines"] = style["pad"]
     # left/indent are absolute pixels (not scaled by the font size).
     if "left" in style:
         properties["left-margin"] = int(style["left"])
@@ -346,64 +344,78 @@ def _pad_cell(cell, width, align):
     return cell + " " * pad
 
 
-def _wrap_plain(text, width):
-    """Split plain text into chunks of at most ``width`` chars at word bonds."""
+def _wrap_source(text, width):
+    """Split source Markdown into chunks <= width visible chars at word bonds.
+
+    Code spans stay whole (never split inside `` `...` ``); the split happens
+    on the SOURCE text, so inline markup survives into every chunk.
+    """
+    # Tokenise into code spans and plain runs, then fold plain runs by words.
+    tokens = []
+    pos = 0
+    pattern = re.compile(
+        mdparse.INLINE_CODE_RE.pattern + "|" + mdparse.LINK_RE.pattern
+        + "|" + mdparse.AUTOLINK_RE.pattern)
+    for match in pattern.finditer(text):
+        if match.start() > pos:
+            tokens.append(("text", text[pos:match.start()]))
+        tokens.append(("atom", match.group(0)))
+        pos = match.end()
+    if pos < len(text):
+        tokens.append(("text", text[pos:]))
+
+    def visible(part):
+        return len(markup_to_plain(inline_markup(part, with_links=False)))
+
     chunks = []
-    rest = text
-    while len(rest) > width:
-        cut = rest.rfind(" ", 0, width)
-        if cut <= 0:
-            cut = width
-        chunks.append(rest[:cut])
-        rest = rest[cut:].lstrip()
-    chunks.append(rest)
-    return chunks
+    current = ""
+    for kind, part in tokens:
+        if kind != "text":
+            if current and visible(current) + visible(part) > width:
+                chunks.append(current)
+                current = ""
+            current += part
+            continue
+        for word in part.split(" "):
+            candidate = (current + " " + word) if current else word
+            if current and visible(candidate) > width:
+                chunks.append(current)
+                current = word
+            else:
+                current = candidate
+    if current:
+        chunks.append(current)
+    return chunks or [""]
 
 
 def _render_table(document, block):
-    """Table as a monospace grid; wide rows fold by hand so nothing re-wraps.
+    """Table as a monospace grid; wide rows fold on the SOURCE cell text.
 
-    Folding happens on the SOURCE cell text (before inline markup is built):
-    cutting an already-rendered markup string can split a <span> tag.
+    Folding never cuts a rendered markup string: cells are split as Markdown
+    source, so bold/italic/code spans and links survive the fold.
     """
     header = block["header"]
     width = len(header)
     aligns = block.get("aligns") or ["left"] * width
     rows = [header] + block["rows"]
-    # Visible widths per column (markup/links stripped).
-    plain_rows = []
-    for row_index, row in enumerate(rows):
-        plain_row = []
-        for column in range(width):
-            source = row[column] if column < len(row) else ""
-            plain_row.append(markup_to_plain(inline_markup(source, with_links=False)))
-        plain_rows.append(plain_row)
-    natural = [max(len(r[c]) for r in plain_rows) for c in range(width)]
+    natural = []
+    for row in rows:
+        natural.append([markup_to_plain(inline_markup(row[c] if c < len(row) else "",
+                                                     with_links=False))
+                        for c in range(width)])
     sep = " ┃ "
     sep_plain = markup_to_plain(sep)
     budget = max(TABLE_MAX_WIDTH - len(sep_plain) * (width - 1), width * 6)
-    # Fixed-point: drop the widest column to the fair share until the row fits.
-    widths = list(natural)
-    while sum(widths) > budget:
-        widest = max(range(width), key=lambda c: widths[c])
-        room = [c for c in range(width) if widths[c] < natural[c] and c != widest]
-        share = max(6, budget // width)
-        widths[widest] = max(6, widths[widest] - 1) if widths[widest] > share else widths[widest]
-        if all(w <= share for w in widths):
-            break
-    # Shrink the longest columns down to the fair share.
     share = max(6, budget // width)
-    widths = [min(w, share) if w > share else w for w in widths]
+    widths = [min(max(len(r[c]) for r in natural), share) for c in range(width)]
     while sum(widths) > budget:
         widest = max(range(width), key=lambda c: widths[c])
         widths[widest] = max(6, widths[widest] - 1)
     for row_index, row in enumerate(rows):
-        # Each column is wrapped independently (word boundaries) into chunks;
-        # a row may need several text lines, the grid stays aligned.
         chunks = []
         for column in range(width):
             source = row[column] if column < len(row) else ""
-            chunks.append(_wrap_plain(plain_rows[row_index][column], widths[column]))
+            chunks.append(_wrap_source(source, widths[column]))
         height = max(len(c) for c in chunks)
         for line_index in range(height):
             parts = []
@@ -423,8 +435,7 @@ def _render_table(document, block):
                     links.append((offset + lead + a, offset + lead + b, url))
                 parts.append(padded)
                 offset += len(markup_to_plain(padded)) + len(sep_plain)
-            line = sep.join(parts).rstrip()
-            document.add_line("md-table", line, links)
+            document.add_line("md-table", sep.join(parts).rstrip(), links)
     total = sum(widths) + len(sep) * (width - 1)
     document.add_line("md-table", "─" * min(72, total))
 

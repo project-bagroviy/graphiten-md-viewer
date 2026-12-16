@@ -221,6 +221,31 @@ def main():
     has = any("https://e.com" in u for spans in wl.line_links for _, _, u in spans)
     check("1z7 ссылка в широкой таблице остаётся кликабельной после переноса", has)
 
+    # --- regressions from the hard review ---
+    def _ok(name, source):
+        try:
+            mdrender.render_markdown(source)
+            return True
+        except Exception as exc:  # noqa: BLE001
+            return f"{type(exc).__name__}: {exc}"
+    for name, source in (
+        ("D1 link with code label in table", "| A | B |\n|---|---|\n| [`x`](x.md) | y |\n"),
+        ("D2 escape inside code", "`a\\|b` `chmod \\+x` `\\d+\\.\\d+`\n"),
+        ("D6 user PUA marker", "A\ue0002\ue001B\n"),
+    ):
+        res = _ok(name, source)
+        check(f"1w {name}: рендерится без исключения", res is True, str(res))
+    d2 = mdrender.render_markdown("`a\\|b`\n")
+    check("1w1 escape в коде — литерал a|b", d2.text == "a|b", repr(d2.text))
+    d3 = mdrender.render_markdown("| A | B |\n|---|---|\n| **b** | *i* |\n")
+    check("1w2 ячейки таблицы сохраняют разметку", "<b>b</b>" in d3.markup and "<i>i</i>" in d3.markup,
+          repr(d3.markup[:80]))
+    lab = mdrender.render_markdown("[**b**](https://e.com)\n")
+    check("1w3 подпись ссылки рендерит markdown (<b>b</b>)", "<b>b</b>" in lab.markup, repr(lab.markup))
+    code_in_table = mdrender.render_markdown("| A | B |\n|---|---|\n| `a|b` | c |\n")
+    check("1w4 `a|b` в таблице — одна ячейка", code_in_table.line_plain[1] == "a|b ┃ c",
+          repr(code_in_table.line_plain))
+
     failure = [name for name, ok, _ in RESULTS if not ok]
     print(f"ИТОГО: {len(RESULTS) - len(failure)}/{len(RESULTS)} PASS")
     return 1 if failure else 0

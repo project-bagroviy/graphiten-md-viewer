@@ -32,7 +32,7 @@ INLINE_CODE_RE = re.compile(r"(`+)(.+?)\1", re.DOTALL)
 IMAGE_RE = re.compile(r'!\[([^\]]*)\]\(([^)\s]+)(?:[ \t]+"[^"]*")?\)')
 LINK_RE = re.compile(r'\[([^\]]+)\]\(([^)\s]+)(?:[ \t]+"[^"]*")?\)')
 AUTOLINK_RE = re.compile(r"<((?:https?|mailto|ftp)://[^\s<>]+)>")
-BARE_URL_RE = re.compile(r"(?<![\w(])(https?://[^\s<>()" + PLACEHOLDER_OPEN + PLACEHOLDER_CLOSE + r"]+)")
+BARE_URL_RE = re.compile(r"(?<![\w(" + PLACEHOLDER_OPEN + PLACEHOLDER_CLOSE + r"])(https?://[^\s<>()" + PLACEHOLDER_OPEN + PLACEHOLDER_CLOSE + r"]+)")
 BOLD_STAR_RE = re.compile(r"\*\*(?=\S)(.+?)(?<=\S)\*\*", re.DOTALL)
 BOLD_ITALIC_STAR_RE = re.compile(r"\*\*\*(?=\S)(.+?)(?<=\S)\*\*\*", re.DOTALL)
 BOLD_UNDER_RE = re.compile(r"__(?=\S)(.+?)(?<=\S)__", re.DOTALL)
@@ -337,36 +337,58 @@ def inline_markup(text, with_links=True):
 
     ``with_links=False`` keeps links as plain text (headings, table cells).
     """
+    text = text.replace(PLACEHOLDER_OPEN, "").replace(PLACEHOLDER_CLOSE, "")
     fragments = []
 
     def stash(kind, value):
         fragments.append((kind, value))
         return f"{PLACEHOLDER_OPEN}{len(fragments) - 1}{PLACEHOLDER_CLOSE}"
 
-    # Escaped characters are stashed BEFORE inline code, autolinks and links:
-    # a backslash-escaped backtick or angle bracket must stay literal text.
-    plain = ESCAPE_RE.sub(lambda m: stash("text", m.group(1)), text)
-
+    # Code spans are found on the raw text and stashed first: Markdown does not
+    # interpret escapes inside code, so `` `a\|b` `` must stay verbatim.
+    # A backslash-escaped backtick does not open a code span: hide escapes
+    # behind placeholders before scanning for code.
+    masked = ESCAPE_RE.sub(lambda m: stash("esc", m.group(1)), text)
     pieces = []
     last = 0
-    for match in INLINE_CODE_RE.finditer(plain):
-        pieces.append(plain[last:match.start()])
+    for match in INLINE_CODE_RE.finditer(masked):
+        pieces.append(masked[last:match.start()])
         code = match.group(2)
         if len(code) >= 2 and code[0] == " " and code[-1] == " " and code.strip():
             code = code[1:-1]
+        # A backslash inside a code span is literal: restore masked escapes.
+        code = PLACEHOLDER_RE.sub(
+            lambda m: fragments[int(m.group(1))][1]
+            if fragments[int(m.group(1))][0] == "esc" else m.group(0), code)
         pieces.append(stash("code", code))
         last = match.end()
-    pieces.append(plain[last:])
+    pieces.append(masked[last:])
     plain = "".join(pieces)
+
+    # Escapes outside code spans are literals; other escapes may still appear.
+    plain = ESCAPE_RE.sub(lambda m: stash("esc", m.group(1)), plain)
 
     plain = AUTOLINK_RE.sub(lambda m: stash("link", m.group(1)), plain)
     plain = IMAGE_RE.sub(lambda m: stash("link", m.group(2)), plain)
+
+    def restore(text):
+        """Rebuild source Markdown for already-stashed fragments of a label."""
+        def repl(m):
+            kind, payload = fragments[int(m.group(1))]
+            if kind == "code":
+                return "`" + payload + "`"
+            if kind == "esc":
+                return "\\" + payload
+            return payload
+        return PLACEHOLDER_RE.sub(repl, text)
 
     def link_repl(match):
         label, target = match.group(1), match.group(2)
         if label == target:
             return stash("link", label)
-        return stash("text", label + " ") + stash("link", target)
+        # The label is inline Markdown of its own (`[**b**](url)` -> bold label).
+        label_markup = inline_markup(restore(label), with_links=False)
+        return stash("label", label_markup) + stash("esc", " ") + stash("link", target)
 
     plain = LINK_RE.sub(link_repl, plain)
     plain = BARE_URL_RE.sub(lambda m: stash("link", trim_url(m.group(1))), plain)
@@ -382,26 +404,32 @@ def inline_markup(text, with_links=True):
         pos = 0
         for match in PLACEHOLDER_RE.finditer(value):
             out.append(escape_markup(value[pos:match.start()]))
-            kind, payload = fragments[int(match.group(1))]
-            if kind == "code":
-                out.append(f'<span font_family="monospace" background="#1c2128">'
-                           f'{escape_markup(payload)}</span>')
-            elif kind == "bold":
-                out.append(f"<b>{render(payload)}</b>")
-            elif kind == "bolditalic":
-                out.append(f"<b><i>{render(payload)}</i></b>")
-            elif kind == "italic":
-                out.append(f"<i>{render(payload)}</i>")
-            elif kind == "strike":
-                out.append(f"<s>{render(payload)}</s>")
-            elif kind == "link":
-                if with_links:
-                    out.append(f"{LINK_OPEN}{escape_attr(payload)}{LINK_MIDDLE}"
-                               f"{escape_markup(payload)}{LINK_CLOSE}")
-                else:
+            index = int(match.group(1))
+            if 0 <= index < len(fragments):
+                kind, payload = fragments[index]
+                if kind == "code":
+                    out.append(f'<span font_family="monospace" background="#1c2128">'
+                               f'{escape_markup(payload)}</span>')
+                elif kind == "bold":
+                    out.append(f"<b>{render(payload)}</b>")
+                elif kind == "bolditalic":
+                    out.append(f"<b><i>{render(payload)}</i></b>")
+                elif kind == "italic":
+                    out.append(f"<i>{render(payload)}</i>")
+                elif kind == "strike":
+                    out.append(f"<s>{render(payload)}</s>")
+                elif kind == "link":
+                    if with_links:
+                        out.append(f"{LINK_OPEN}{escape_attr(payload)}{LINK_MIDDLE}"
+                                   f"{escape_markup(payload)}{LINK_CLOSE}")
+                    else:
+                        out.append(escape_markup(payload))
+                elif kind == "esc":
                     out.append(escape_markup(payload))
-            else:
-                out.append(escape_markup(payload))
+                elif kind == "label":
+                    out.append(payload)
+                else:
+                    out.append(render(payload))  # nested placeholders in text
             pos = match.end()
         out.append(escape_markup(value[pos:]))
         return "".join(out)

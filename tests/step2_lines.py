@@ -95,6 +95,10 @@ def main():
     check("2j пустая строка внутри кода сохраняется",
           doc.line_plain == ["py", "x = 1", " "], repr(doc.line_plain))
 
+    link_props = mdrender.tag_properties(mdrender.STYLES["md-link"], 16.0)
+    check("2k0 md-link не меняет межстрочный интервал (инлайн-тег)",
+          "pixels-above-lines" not in link_props and "pixels-below-lines" not in link_props,
+          str(link_props))
     props = mdrender.tag_properties(mdrender.STYLES["md-h1"], 16.0)
     check("2k1 заголовок: top/bottom из STYLES применяются (14/5)",
           props["pixels-above-lines"] == 14 and props["pixels-below-lines"] == 5, str(props))
