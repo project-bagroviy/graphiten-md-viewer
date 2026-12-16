@@ -247,12 +247,18 @@ window.csd.tiled-bottom {hb} {{
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
 }}
-/* Fullscreen: no corners at all (the desktop would show through them). */
+/* Fullscreen: no corners at all (the desktop would show through them).
+   window.csd.is-fullscreen is more specific than tiled-* (3 classes beat 2). */
 window.is-fullscreen,
 window.is-fullscreen.background,
 window.is-fullscreen toolbarview,
 window.is-fullscreen toolbarview > .top-bar,
-window.is-fullscreen {hb} {{
+window.is-fullscreen {hb},
+window.csd.is-fullscreen,
+window.csd.is-fullscreen.background,
+window.csd.is-fullscreen toolbarview,
+window.csd.is-fullscreen toolbarview > .top-bar,
+window.csd.is-fullscreen {hb} {{
     border-radius: 0;
 }}
 """

@@ -356,9 +356,10 @@ def inline_markup(text, with_links=True):
         code = match.group(2)
         if len(code) >= 2 and code[0] == " " and code[-1] == " " and code.strip():
             code = code[1:-1]
-        # A backslash inside a code span is literal: restore masked escapes.
+        # A backslash inside a code span is literal: restore the masked
+        # escapes WITH their backslash (CommonMark does not unescape in code).
         code = PLACEHOLDER_RE.sub(
-            lambda m: fragments[int(m.group(1))][1]
+            lambda m: "\\" + fragments[int(m.group(1))][1]
             if fragments[int(m.group(1))][0] == "esc" else m.group(0), code)
         pieces.append(stash("code", code))
         last = match.end()

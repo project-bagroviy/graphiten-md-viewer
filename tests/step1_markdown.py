@@ -236,7 +236,7 @@ def main():
         res = _ok(name, source)
         check(f"1w {name}: рендерится без исключения", res is True, str(res))
     d2 = mdrender.render_markdown("`a\\|b`\n")
-    check("1w1 escape в коде — литерал a|b", d2.text == "a|b", repr(d2.text))
+    check("1w1 escape в коде — литерал a\\|b (CommonMark: backslash literal)", d2.text == "a\\|b", repr(d2.text))
     d3 = mdrender.render_markdown("| A | B |\n|---|---|\n| **b** | *i* |\n")
     check("1w2 ячейки таблицы сохраняют разметку", "<b>b</b>" in d3.markup and "<i>i</i>" in d3.markup,
           repr(d3.markup[:80]))
@@ -245,6 +245,17 @@ def main():
     code_in_table = mdrender.render_markdown("| A | B |\n|---|---|\n| `a|b` | c |\n")
     check("1w4 `a|b` в таблице — одна ячейка", code_in_table.line_plain[1] == "a|b ┃ c",
           repr(code_in_table.line_plain))
+
+    long_cell = mdrender.render_markdown(
+        "| A | B | C |\n|---|---|---|\n| " + "`" + "x" * 50 + "`" + " | " + "y " * 40 + " | z |\n")
+    rows = [long_cell.line_plain[i] for i, (t, _) in enumerate(long_cell.line_tags)
+            if t == "md-table"]
+    check("1w5 длинный код-атом в таблице укладывается в TABLE_MAX_WIDTH",
+          rows and max(len(p) for p in rows) <= mdrender.TABLE_MAX_WIDTH,
+          f"max={max(len(p) for p in rows) if rows else 0}")
+    check("1w6 длинная таблица с кодом: pango valid", pango_valid(long_cell.markup) is None)
+    rx = mdrender.render_markdown("`\\d+\\.\\d+`\n")
+    check("1w7 regex в коде сохраняет обратный слэш", rx.text == "\\d+\\.\\d+", repr(rx.text))
 
     failure = [name for name, ok, _ in RESULTS if not ok]
     print(f"ИТОГО: {len(RESULTS) - len(failure)}/{len(RESULTS)} PASS")

@@ -218,11 +218,11 @@ def main():
           and app.get_accels_for_action("app.zoom-reset"))
     window.fullscreen()
     pump(60)
-    # Broadway has no real fullscreen; verify the action path is wired instead
-    # of asserting a tautology. The signal handler itself is checked below.
+    # Broadway has no real fullscreen: check the action and the notification
+    # handler wiring instead of asserting a tautology.
     check("3ao действие fullscreen привязано к окну (notify::fullscreened)",
           app.lookup_action("fullscreen") is not None
-          and window.is_fullscreen() == (window.is_fullscreen()))
+          and "F11" in app.get_accels_for_action("app.fullscreen"))
     if window.is_fullscreen():
         window.unfullscreen()
         pump(40)

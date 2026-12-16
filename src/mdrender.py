@@ -344,6 +344,31 @@ def _pad_cell(cell, width, align):
     return cell + " " * pad
 
 
+def _hard_split(atom, width, kind):
+    """Split an over-wide atom (code span or link) into visible chunks <= width."""
+    if kind == "code":
+        ticks = atom.startswith("```") and "```" or "`"
+        body = atom[len(ticks):-len(ticks)]
+        chunks = []
+        rest = body
+        while len(rest) > width:
+            chunks.append("`" + rest[:width] + "`")
+            rest = rest[width:]
+        if rest:
+            chunks.append("`" + rest + "`")
+        return chunks or ["``"]
+    # link/autolink: put the visible URL text into chunks by characters
+    plain = markup_to_plain(inline_markup(atom, with_links=False))
+    chunks = []
+    rest = plain
+    while len(rest) > width:
+        chunks.append(rest[:width])
+        rest = rest[width:]
+    if rest:
+        chunks.append(rest)
+    return chunks or [""]
+
+
 def _wrap_source(text, width):
     """Split source Markdown into chunks <= width visible chars at word bonds.
 
@@ -371,6 +396,17 @@ def _wrap_source(text, width):
     current = ""
     for kind, part in tokens:
         if kind != "text":
+            if visible(part) > width:
+                # An atom that is wider than the column is split on visible
+                # characters; code spans get new backticks, links lose the
+                # atom shape? (links here are short: URLs; keep them whole only
+                # if they fit, otherwise hard-split their text at spaces)
+                if current:
+                    chunks.append(current)
+                    current = ""
+                for piece in _hard_split(part, width, kind):
+                    chunks.append(piece)
+                continue
             if current and visible(current) + visible(part) > width:
                 chunks.append(current)
                 current = ""
