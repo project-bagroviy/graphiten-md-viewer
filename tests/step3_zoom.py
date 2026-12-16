@@ -226,6 +226,33 @@ def main():
             window.unfullscreen()
             pump(40)
     check("3ap после F11 окно не в полноэкранном режиме", not window.is_fullscreen())
+    # Broadway has no real fullscreen, so exercise the shape handler directly:
+    # _update_window_shape must toggle the is-fullscreen CSS class.
+    window.fullscreen()  # may be a no-op on broadway; emulate the signal state
+    class _FakeWindow:
+        def __init__(self):
+            self.classes = set()
+        def is_fullscreen(self):
+            return True
+        def add_css_class(self, name):
+            self.classes.add(name)
+        def remove_css_class(self, name):
+            self.classes.discard(name)
+    fake = _FakeWindow()
+    app._update_window_shape(fake)
+    check("3ao2 _update_window_shape вешает класс is-fullscreen в fullscreen",
+          style.CLASS_FULLSCREEN in fake.classes, str(fake.classes))
+    fake2 = _FakeWindow()
+    fake2.is_fullscreen = lambda: False
+    fake2.classes.add(style.CLASS_FULLSCREEN)
+    app._update_window_shape(fake2)
+    check("3ao3 _update_window_shape снимает класс вне fullscreen",
+          style.CLASS_FULLSCREEN not in fake2.classes, str(fake2.classes))
+    css = style.zoom_css(app.zoom_index)
+    check("3ao4 CSS: maximized/tiled/fullscreen => radius 0, tiled-края => 0",
+          "window.csd.maximized" in css and "window.is-fullscreen" in css
+          and "window.csd.tiled-left" in css and "window.csd.tiled-right" in css
+          and "border-radius: 0;" in css)
     check("3aq в шапке нет лишних виджетов-меню",
           not any(isinstance(w, Gtk.MenuButton) for w in walk(app.header, [])))
     window.close()

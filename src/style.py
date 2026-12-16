@@ -168,12 +168,14 @@ window.csd > toolbarview > .top-bar {{
     border-radius: {radius};
 }}
 window.csd > toolbarview > .top-bar,
-window.csd > toolbarview > .top-bar > windowhandle > box > headerbar {{
+window.csd > toolbarview > .top-bar > windowhandle > box > headerbar,
+window.csd toolbarview > .top-bar > windowhandle > box > headerbar {{
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
 }}
 window.csd > .titlebar,
-window.csd > toolbarview > .top-bar > windowhandle > box > headerbar {{
+window.csd > toolbarview > .top-bar > windowhandle > box > headerbar,
+window.csd toolbarview > .top-bar > windowhandle > box > headerbar {{
     border-top-left-radius: {radius};
     border-top-right-radius: {radius};
 }}
@@ -201,6 +203,39 @@ window.csd.tiled > .titlebar,
 window.csd.tiled > toolbarview > .top-bar > windowhandle > box > headerbar {{
     border-top-left-radius: {radius};
     border-top-right-radius: {radius};
+}}
+/* GTK adds tiled-top/bottom/left/right for the snapped edges: square those. */
+window.csd.tiled-left,
+window.csd.tiled-left .background,
+window.csd.tiled-left > toolbarview,
+window.csd.tiled-left > toolbarview > .top-bar,
+window.csd.tiled-left > toolbarview > .top-bar > windowhandle > box > headerbar {{
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}}
+window.csd.tiled-right,
+window.csd.tiled-right .background,
+window.csd.tiled-right > toolbarview,
+window.csd.tiled-right > toolbarview > .top-bar,
+window.csd.tiled-right > toolbarview > .top-bar > windowhandle > box > headerbar {{
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}}
+window.csd.tiled-top,
+window.csd.tiled-top .background,
+window.csd.tiled-top > toolbarview,
+window.csd.tiled-top > toolbarview > .top-bar,
+window.csd.tiled-top > toolbarview > .top-bar > windowhandle > box > headerbar {{
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+}}
+window.csd.tiled-bottom,
+window.csd.tiled-bottom .background,
+window.csd.tiled-bottom > toolbarview,
+window.csd.tiled-bottom > toolbarview > .top-bar,
+window.csd.tiled-bottom > toolbarview > .top-bar > windowhandle > box > headerbar {{
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
 }}
 /* Fullscreen: no corners at all (the desktop would show through them). */
 window.is-fullscreen,

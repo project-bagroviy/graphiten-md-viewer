@@ -18,7 +18,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Pango", "1.0")
 
-from gi.repository import Gtk, Pango
+from gi.repository import Pango
 
 import info
 import mdparse
@@ -29,13 +29,13 @@ HEADING_MARGIN_TOP = 14
 HEADING_MARGIN_BOTTOM = 5
 LIST_MARGIN = 4
 LIST_INDENT = 22
-TABLE_SEPARATOR = "─" * 24
 RULE_TEXT = "─" * 72
 QUOTE_BAR = "▎"
 QUOTE_PREFIX = QUOTE_BAR + " "
 LIST_BULLET = "• "
 CODE_BG = "#12151a"
 TABLE_BG = "#0d1015"
+TABLE_MAX_WIDTH = 88  # chars: keep rows inside a ~920 px window without wrapping
 FONT_FAMILIES = {
     "sans": "'Noto Sans', 'DejaVu Sans', sans-serif",
     "mono": "'DejaVu Sans Mono', 'Noto Mono', monospace",
@@ -62,14 +62,14 @@ STYLES = {
                 "left": 8, "indent": 0,
                 "top": LIST_MARGIN, "bottom": LIST_MARGIN},
     "md-code-lang": {"family": "mono", "size": 0.75, "foreground": "#8b949e",
-                     "left": 16, "indent": 0, "top": 2, "bottom": 2},
+                     "left": 16, "indent": 0, "top": 8, "bottom": 2},
     "md-code-block": {"family": "mono", "size": 0.875,
                       "left": 16, "indent": 0,
-                      "top": 2, "bottom": 2,
-                      "background": CODE_BG, "pad": 8},
+                      "top": 8, "bottom": 8,
+                      "background": CODE_BG},
     "md-table": {"family": "mono", "size": 0.875,
                  "left": 8, "indent": 0,
-                 "top": 2, "bottom": 2,
+                 "top": 3, "bottom": 3,
                  "background": TABLE_BG},
     "md-rule": {"family": "sans", "size": 0.85,
                 "top": PARAGRAPH_MARGIN, "bottom": PARAGRAPH_MARGIN},
@@ -165,6 +165,10 @@ def tag_properties(style, font_px):
     if style.get("size", 1.0) == 1.0:
         properties["pixels-above-lines"] = extra
         properties["pixels-below-lines"] = extra
+    if "top" in style:
+        properties["pixels-above-lines"] = int(style["top"])
+    if "bottom" in style:
+        properties["pixels-below-lines"] = int(style["bottom"])
     if "family" in style:
         properties["family"] = FONT_FAMILIES[style["family"]]
     if "size" in style and style["size"] != 1.0:
@@ -179,8 +183,10 @@ def tag_properties(style, font_px):
         properties["paragraph-background"] = style["background"]
     if "pad" in style:
         # Padding around a code/table block (above/below the first/last line).
-        properties["pixels-above-lines"] = style["pad"]
-        properties["pixels-below-lines"] = style["pad"]
+        if "top" not in style:
+            properties["pixels-above-lines"] = style["pad"]
+        if "bottom" not in style:
+            properties["pixels-below-lines"] = style["pad"]
     # left/indent are absolute pixels (not scaled by the font size).
     if "left" in style:
         properties["left-margin"] = int(style["left"])
@@ -340,24 +346,87 @@ def _pad_cell(cell, width, align):
     return cell + " " * pad
 
 
+def _wrap_plain(text, width):
+    """Split plain text into chunks of at most ``width`` chars at word bonds."""
+    chunks = []
+    rest = text
+    while len(rest) > width:
+        cut = rest.rfind(" ", 0, width)
+        if cut <= 0:
+            cut = width
+        chunks.append(rest[:cut])
+        rest = rest[cut:].lstrip()
+    chunks.append(rest)
+    return chunks
+
+
 def _render_table(document, block):
-    """Table as a monospace block with computed column widths (GitHub-like rows)."""
+    """Table as a monospace grid; wide rows fold by hand so nothing re-wraps.
+
+    Folding happens on the SOURCE cell text (before inline markup is built):
+    cutting an already-rendered markup string can split a <span> tag.
+    """
     header = block["header"]
     width = len(header)
     aligns = block.get("aligns") or ["left"] * width
     rows = [header] + block["rows"]
-    cells = [[inline_markup(row[c] if c < len(row) else "", with_links=False)
-              for c in range(width)] for row in rows]
-    widths = [max(_table_cell_width(row[c]) for row in cells) for c in range(width)]
+    # Visible widths per column (markup/links stripped).
+    plain_rows = []
+    for row_index, row in enumerate(rows):
+        plain_row = []
+        for column in range(width):
+            source = row[column] if column < len(row) else ""
+            plain_row.append(markup_to_plain(inline_markup(source, with_links=False)))
+        plain_rows.append(plain_row)
+    natural = [max(len(r[c]) for r in plain_rows) for c in range(width)]
     sep = " ┃ "
-    for row_index, row in enumerate(cells):
-        parts = [_pad_cell(row[c], widths[c], aligns[c] if row_index else "left")
-                 for c in range(width)]
-        line = sep.join(parts).rstrip()
-        if row_index == 0:
-            line = f"<b>{line}</b>"
-        document.add_line("md-table", line)
-    document.add_line("md-table", "─" * min(72, sum(widths) + len(sep) * (width - 1)))
+    sep_plain = markup_to_plain(sep)
+    budget = max(TABLE_MAX_WIDTH - len(sep_plain) * (width - 1), width * 6)
+    # Fixed-point: drop the widest column to the fair share until the row fits.
+    widths = list(natural)
+    while sum(widths) > budget:
+        widest = max(range(width), key=lambda c: widths[c])
+        room = [c for c in range(width) if widths[c] < natural[c] and c != widest]
+        share = max(6, budget // width)
+        widths[widest] = max(6, widths[widest] - 1) if widths[widest] > share else widths[widest]
+        if all(w <= share for w in widths):
+            break
+    # Shrink the longest columns down to the fair share.
+    share = max(6, budget // width)
+    widths = [min(w, share) if w > share else w for w in widths]
+    while sum(widths) > budget:
+        widest = max(range(width), key=lambda c: widths[c])
+        widths[widest] = max(6, widths[widest] - 1)
+    for row_index, row in enumerate(rows):
+        # Each column is wrapped independently (word boundaries) into chunks;
+        # a row may need several text lines, the grid stays aligned.
+        chunks = []
+        for column in range(width):
+            source = row[column] if column < len(row) else ""
+            chunks.append(_wrap_plain(plain_rows[row_index][column], widths[column]))
+        height = max(len(c) for c in chunks)
+        for line_index in range(height):
+            parts = []
+            links = []
+            offset = 0
+            for column in range(width):
+                chunk = chunks[column][line_index] if line_index < len(chunks[column]) else ""
+                markup, spans = find_links(inline_markup(chunk, with_links=True))
+                if row_index == 0:
+                    markup = f"<b>{markup}</b>"
+                aligned = aligns[column] if row_index else "left"
+                padded = _pad_cell(markup, widths[column], aligned)
+                chunk_width = _table_cell_width(markup)
+                lead = widths[column] - chunk_width if aligned == "right" else (
+                    (widths[column] - chunk_width) // 2 if aligned == "center" else 0)
+                for a, b, url in spans:
+                    links.append((offset + lead + a, offset + lead + b, url))
+                parts.append(padded)
+                offset += len(markup_to_plain(padded)) + len(sep_plain)
+            line = sep.join(parts).rstrip()
+            document.add_line("md-table", line, links)
+    total = sum(widths) + len(sep) * (width - 1)
+    document.add_line("md-table", "─" * min(72, total))
 
 
 def render(blocks, font_px=info.BASE_FONT_PX):

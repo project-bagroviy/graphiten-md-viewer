@@ -17,7 +17,6 @@ import info
 import mdrender
 import style
 
-ZOOM_BUTTON_MIN_WIDTH = 76
 EMPTY_STATE_HINT = "Откройте файл Markdown: Ctrl+O или `graphiten-md-viewer file.md`.\n"
 
 ZOOM_ACTIONS = (
@@ -128,7 +127,7 @@ class ViewerApplication(Adw.Application):
         self.zoom_button = Gtk.Button(
             tooltip_text="Масштаб текста",
             css_classes=[style.CLASS_ZOOM_BUTTON],
-            width_request=ZOOM_BUTTON_MIN_WIDTH,
+            width_request=style.ZOOM_BUTTON_WIDTH,
             child=self.zoom_button_label,
         )
         self.zoom_button.connect("clicked", self.on_zoom_clicked)

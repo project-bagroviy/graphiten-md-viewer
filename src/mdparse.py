@@ -23,11 +23,16 @@ ORDERED_RE = re.compile(r"^([ \t]*)(\d{1,9})[.)](?:[ \t]+(.*))?$")
 QUOTE_RE = re.compile(r"^ {0,3}>[ \t]?(.*)$")
 SETEXT_RE = re.compile(r"^ {0,3}(=+|-+)[ \t]*$")
 
+# Stashed inline fragments use private-use markers so later passes skip them.
+PLACEHOLDER_OPEN = "\ue000"
+PLACEHOLDER_CLOSE = "\ue001"
+PLACEHOLDER_RE = re.compile(PLACEHOLDER_OPEN + r"(\d+)" + PLACEHOLDER_CLOSE)
+
 INLINE_CODE_RE = re.compile(r"(`+)(.+?)\1", re.DOTALL)
 IMAGE_RE = re.compile(r'!\[([^\]]*)\]\(([^)\s]+)(?:[ \t]+"[^"]*")?\)')
 LINK_RE = re.compile(r'\[([^\]]+)\]\(([^)\s]+)(?:[ \t]+"[^"]*")?\)')
 AUTOLINK_RE = re.compile(r"<((?:https?|mailto|ftp)://[^\s<>]+)>")
-BARE_URL_RE = re.compile(r"(?<![\w(])(https?://[^\s<>()]+)")
+BARE_URL_RE = re.compile(r"(?<![\w(])(https?://[^\s<>()" + PLACEHOLDER_OPEN + PLACEHOLDER_CLOSE + r"]+)")
 BOLD_STAR_RE = re.compile(r"\*\*(?=\S)(.+?)(?<=\S)\*\*", re.DOTALL)
 BOLD_ITALIC_STAR_RE = re.compile(r"\*\*\*(?=\S)(.+?)(?<=\S)\*\*\*", re.DOTALL)
 BOLD_UNDER_RE = re.compile(r"__(?=\S)(.+?)(?<=\S)__", re.DOTALL)
@@ -35,11 +40,6 @@ ITALIC_STAR_RE = re.compile(r"(?<!\*)\*(?=\S)([^*\n]+?)(?<=\S)\*(?!\*)")
 ITALIC_UNDER_RE = re.compile(r"(?<![A-Za-z0-9_])_(?=\S)([^_\n]+?)(?<=\S)_(?![A-Za-z0-9_])")
 STRIKE_RE = re.compile(r"~~(?=\S)(.+?)(?<=\S)~~", re.DOTALL)
 ESCAPE_RE = re.compile(r"\\([\\`*_{}\[\]()#+\-.!|~<>])")
-
-# Inline code is stashed behind private-use markers so later passes skip it.
-PLACEHOLDER_OPEN = "\ue000"
-PLACEHOLDER_CLOSE = "\ue001"
-PLACEHOLDER_RE = re.compile(PLACEHOLDER_OPEN + r"(\d+)" + PLACEHOLDER_CLOSE)
 
 # Pango link markup; the TextView has no <a> tag, so main.py turns these
 # spans into underlined md-link tags using the URL kept in the attr.
@@ -101,6 +101,7 @@ def strip_indent(line, columns):
 
 
 def split_table_row(line):
+    """Split one table row on ``|``; pipes inside ``code`` spans stay literal."""
     stripped = line.strip()
     if stripped.startswith("|"):
         stripped = stripped[1:]
@@ -114,6 +115,20 @@ def split_table_row(line):
         if char == "\\" and index + 1 < len(stripped) and stripped[index + 1] == "|":
             current.append("|")
             index += 2
+            continue
+        if char == "`":
+            # Copy the whole code span verbatim so `a|b` is not split into cells.
+            ticks = 0
+            while index + ticks < len(stripped) and stripped[index + ticks] == "`":
+                ticks += 1
+            fence = "`" * ticks
+            close = stripped.find(fence, index + ticks)
+            if close == -1:
+                current.append(char)
+                index += 1
+                continue
+            current.append(stripped[index:close + ticks])
+            index = close + ticks
             continue
         if char == "|":
             cells.append("".join(current).strip())
@@ -323,24 +338,27 @@ def inline_markup(text, with_links=True):
     ``with_links=False`` keeps links as plain text (headings, table cells).
     """
     fragments = []
-    pieces = []
-    last = 0
-    for match in INLINE_CODE_RE.finditer(text):
-        pieces.append(text[last:match.start()])
-        code = match.group(2)
-        if len(code) >= 2 and code[0] == " " and code[-1] == " " and code.strip():
-            code = code[1:-1]
-        fragments.append(("code", code))
-        pieces.append(f"{PLACEHOLDER_OPEN}{len(fragments) - 1}{PLACEHOLDER_CLOSE}")
-        last = match.end()
-    pieces.append(text[last:])
-    plain = "".join(pieces)
 
     def stash(kind, value):
         fragments.append((kind, value))
         return f"{PLACEHOLDER_OPEN}{len(fragments) - 1}{PLACEHOLDER_CLOSE}"
 
-    plain = ESCAPE_RE.sub(lambda m: stash("text", m.group(1)), plain)
+    # Escaped characters are stashed BEFORE inline code, autolinks and links:
+    # a backslash-escaped backtick or angle bracket must stay literal text.
+    plain = ESCAPE_RE.sub(lambda m: stash("text", m.group(1)), text)
+
+    pieces = []
+    last = 0
+    for match in INLINE_CODE_RE.finditer(plain):
+        pieces.append(plain[last:match.start()])
+        code = match.group(2)
+        if len(code) >= 2 and code[0] == " " and code[-1] == " " and code.strip():
+            code = code[1:-1]
+        pieces.append(stash("code", code))
+        last = match.end()
+    pieces.append(plain[last:])
+    plain = "".join(pieces)
+
     plain = AUTOLINK_RE.sub(lambda m: stash("link", m.group(1)), plain)
     plain = IMAGE_RE.sub(lambda m: stash("link", m.group(2)), plain)
 

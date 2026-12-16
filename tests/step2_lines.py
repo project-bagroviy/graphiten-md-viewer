@@ -95,6 +95,14 @@ def main():
     check("2j пустая строка внутри кода сохраняется",
           doc.line_plain == ["py", "x = 1", " "], repr(doc.line_plain))
 
+    props = mdrender.tag_properties(mdrender.STYLES["md-h1"], 16.0)
+    check("2k1 заголовок: top/bottom из STYLES применяются (14/5)",
+          props["pixels-above-lines"] == 14 and props["pixels-below-lines"] == 5, str(props))
+    plain_props = mdrender.tag_properties(mdrender.STYLES["md-plain"], 16.0)
+    check("2k2 абзац: отступы 6/6 (плотно, но дышит)",
+          plain_props["pixels-above-lines"] == 6 and plain_props["pixels-below-lines"] == 6,
+          str(plain_props))
+
     doc = mdrender.render_markdown("# T\n\n```\ncode\n```", font_px=24.0)
     check("2k font_px сохраняется в документе", doc.font_px == 24.0)
     attrs = mdrender.tag_properties(mdrender.STYLES["md-list"], 24.0)

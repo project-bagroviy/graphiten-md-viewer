@@ -189,11 +189,37 @@ def main():
     esc = mdrender.render_markdown("a < b & c > d\n")
     check("1z экранирование: '< b & c >' не съедается как тег",
           esc.text == "a < b & c > d", repr(esc.text))
+    bt = mdrender.render_markdown("\\`code\\`\n")
+    check("1z1 экранированный обратный апостроф: \\`code\\` → `code`, не инлайн-код",
+          bt.text == "`code`" and "monospace" not in bt.markup, repr(bt.markup))
+    ang = mdrender.render_markdown("\\<https://e.com\\>\n")
+    check("1z2 экранированные угловые скобки: ссылка без маркеров \ue000",
+          ang.text == "<https://e.com>" and all("\ue000" not in u for u in
+              [url for _, _, url in ang.line_links[0]]), repr(ang.text))
+    tbl = mdrender.render_markdown("| A | B |\n|---|---|\n| `a|b` | c |\n")
+    check("1z3 таблица: | внутри кода не делит ячейку",
+          tbl.line_plain[1] == "a|b ┃ c", repr(tbl.line_plain))
+    tlink = mdrender.render_markdown("| A | B |\n|---|---|\n| [l](https://e.com) | c |\n")
+    urls = [u for _, _, u in tlink.line_links[1]]
+    check("1z4 таблица: ссылка кликабельна (span в строке)", urls == ["https://e.com"], str(urls))
     nested = mdrender.render_markdown("- a\n  - b\n    - c\n")
     check("1z2 вложенные списки: три элемента md-list",
           [t for t, _ in nested.line_tags if t != "md-plain"] == ["md-list"] * 3
           and [x for x in nested.line_plain if x] == ["• a", "• b", "• c"],
           str(nested.line_plain))
+
+    wide = mdrender.render_markdown(
+        "| A | B | C |\n|---|---|---|\n| " + "word " * 30 + "| b | c |\n")
+    rows = [p for i, (t, _) in enumerate(wide.line_tags) if t == "md-table"
+            for p in [wide.line_plain[i]]]
+    check("1z5 широкие таблицы укладываются в TABLE_MAX_WIDTH",
+          rows and max(len(p) for p in rows) <= mdrender.TABLE_MAX_WIDTH,
+          f"max={max(len(p) for p in rows) if rows else 0}")
+    check("1z6 широкий markdown не режет markup (pango valid)",
+          pango_valid(wide.markup) is None)
+    wl = mdrender.render_markdown("| A | B |\n|---|---|\n| [l](https://e.com) | " + "x " * 60 + "|\n")
+    has = any("https://e.com" in u for spans in wl.line_links for _, _, u in spans)
+    check("1z7 ссылка в широкой таблице остаётся кликабельной после переноса", has)
 
     failure = [name for name, ok, _ in RESULTS if not ok]
     print(f"ИТОГО: {len(RESULTS) - len(failure)}/{len(RESULTS)} PASS")
