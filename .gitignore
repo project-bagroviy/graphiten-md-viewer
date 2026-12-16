@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+build/deb_build/build/
+build/deb_build/*.deb
+tests/__pycache__/

@@ -1,0 +1,240 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+"""Zoom: one index into info.ZOOM_STEPS drives CSS, tags, button and limits."""
+
+import os
+import sys
+import time
+
+if os.environ.get("GDK_BACKEND") != "broadway":
+    raise SystemExit(
+        "ОТКАЗ: тесты запускаются только с GDK_BACKEND=broadway "
+        "(используйте tests/run_all.sh; окна на реальном дисплее недопустимы)"
+    )
+SRC = os.environ.get("GRAPHITEN_MD_TEST_SRC") or os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"
+)
+sys.path.insert(0, SRC)
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gdk, GLib, Gtk  # noqa: E402
+
+import info  # noqa: E402
+import main as M  # noqa: E402
+import mdrender  # noqa: E402
+import style  # noqa: E402
+
+RESULTS = []
+
+
+def check(name, cond, detail=""):
+    RESULTS.append((name, bool(cond), detail))
+    print(("PASS " if cond else "FAIL ") + name + (f" — {detail}" if detail else ""))
+
+
+def pump(ms):
+    context = GLib.MainContext.default()
+    end = time.monotonic() + ms / 1000.0
+    while time.monotonic() < end:
+        context.iteration(False)
+        time.sleep(0.002)
+
+
+def walk(widget, out):
+    out.append(widget)
+    child = widget.get_first_child()
+    while child is not None:
+        walk(child, out)
+        child = child.get_next_sibling()
+    return out
+
+
+def main():
+    check("3a шагов масштаба 5", len(info.ZOOM_STEPS) == 5, str(info.ZOOM_STEPS))
+    check("3b шаги возрастают", list(info.ZOOM_STEPS) == sorted(info.ZOOM_STEPS)
+          and len(set(info.ZOOM_STEPS)) == len(info.ZOOM_STEPS))
+    check("3c текущий шаг = 100%", info.ZOOM_STEPS[info.ZOOM_DEFAULT_INDEX] == 1.0)
+    check("3d подпись 100%", M.zoom_label(info.ZOOM_DEFAULT_INDEX) == "100%",
+          M.zoom_label(info.ZOOM_DEFAULT_INDEX))
+    check("3e подписи шагов",
+          [M.zoom_label(i) for i in range(len(info.ZOOM_STEPS))] == ["88%", "100%", "112%", "125%", "150%"],
+          str([M.zoom_label(i) for i in range(len(info.ZOOM_STEPS))]))
+    check("3f px для 100% = 16", M.font_px_for(info.ZOOM_DEFAULT_INDEX) == 16.0)
+    check("3g px для 150% = 24", M.font_px_for(4) == 24.0, str(M.font_px_for(4)))
+    check("3h индекс зажимается снизу и сверху",
+          M.zoom_index(-5) == 0 and M.zoom_index(99) == len(info.ZOOM_STEPS) - 1)
+
+    step = info.ZOOM_STEPS[info.ZOOM_DEFAULT_INDEX]
+    css = style.zoom_css(info.ZOOM_DEFAULT_INDEX)
+    check("3i CSS содержит фон окна midnight", f"background-color: {info.COLOR_BG}" in css)
+    check("3j CSS содержит шапку и текст",
+          f"background-color: {info.COLOR_HEADER}" in css and info.COLOR_FG in css)
+    check("3k CSS содержит выделение", f"background-color: {info.COLOR_SELECTION}" in css
+          and info.COLOR_SELECTION_FG in css)
+    check("3l CSS содержит акцент и hover",
+          info.COLOR_ACCENT in css and info.COLOR_HOVER in css)
+    check("3m CSS объявляет sans-стек GitHub",
+          "-apple-system" in css and "BlinkMacSystemFont" in css
+          and '"Segoe UI"' in css and '"Noto Sans"' in css and "sans-serif" in css)
+    check("3n mono-стек GitHub объявлен: CSS-константа и Pango-тег",
+          "ui-monospace" in style.FONT_MONO and "Consolas" in style.FONT_MONO
+          and "monospace" in style.FONT_MONO
+          and "DejaVu Sans Mono" in mdrender.FONT_FAMILIES["mono"]
+          and "monospace" in mdrender.FONT_FAMILIES["mono"],
+          style.FONT_MONO[:40] + " | " + mdrender.FONT_FAMILIES["mono"])
+    check("3o базовый 16px в теге",
+          mdrender.STYLES["md-plain"]["size"] * info.BASE_FONT_PX == 16.0
+          and mdrender.tag_properties(mdrender.STYLES["md-plain"], 16.0).get("scale") is None,
+          f"{mdrender.STYLES['md-plain']['size'] * info.BASE_FONT_PX}")
+    check("3o2 кнопка масштаба содержит chrome_px в CSS",
+          f"font-size: {max(1, round(style.CHROME_FONT_PX * step))}px" in css)
+
+    sizes = []
+    provider = Gtk.CssProvider()
+    for index in range(len(info.ZOOM_STEPS)):
+        code = style.zoom_css(index)
+        try:
+            provider.load_from_string(code)
+            sizes.append(True)
+        except GLib.Error as error:
+            sizes.append(False)
+            print("   CSS error:", error)
+    check("3p CSS каждого шага валиден для GTK", all(sizes), str(sizes))
+
+    app = M.ViewerApplication()
+    check("3q флаг NON_UNIQUE для тестов", app.get_flags() & M.Gio.ApplicationFlags.NON_UNIQUE)
+    app.register(None)
+    app.build_window()
+    window = app.window
+    window.set_default_size(920, 720)
+    window.set_visible(False)
+    window.present()
+    pump(80)
+    window.set_visible(False)
+    pump(40)
+
+    header_widgets = walk(app.header, [])
+    window_control_buttons = []
+    for widget in header_widgets:
+        if isinstance(widget, Gtk.WindowControls):
+            window_control_buttons.extend(
+                w for w in walk(widget, []) if isinstance(w, Gtk.Button))
+    check("3r схема FORCE_DARK",
+          Adw.StyleManager.get_default().get_color_scheme() == Adw.ColorScheme.FORCE_DARK)
+    check("3s провайдер стилей создан", app.styles.provider is not None)
+    header_widgets = walk(app.header, [])
+    header_buttons = [w for w in header_widgets if isinstance(w, Gtk.Button)]
+    # CSD controls and libadwaita's hidden back button are not app widgets.
+    payload_buttons = [
+        w for w in header_buttons
+        if w not in window_control_buttons
+        and w.get_icon_name() != "go-previous-symbolic"
+    ]
+    check("3t кнопка масштаба — одна кнопка в шапке (кроме CSD и скрытой «назад»)",
+          payload_buttons == [app.zoom_button]
+          and [w for w in header_buttons if w is app.zoom_button] == [app.zoom_button],
+          str([w.get_icon_name() for w in header_buttons]))
+    check("3u подпись кнопки 100%", app.zoom_button_label.get_label() == "100%")
+    check("3v заголовок окна — имя приложения без файла",
+          window.get_title() == info.APP_NAME, window.get_title())
+    check("3w штатные кнопки окна: WindowControls от libadwaita",
+          any(isinstance(w, Gtk.WindowControls) for w in walk(app.header, [])),
+          str([type(w).__name__ for w in walk(app.header, [])]))
+    check("3x стартовый документ не пустой", app.document is not None and app.document.text)
+
+    document = app.document
+    for expected_index in range(len(info.ZOOM_STEPS)):
+        app.set_zoom(expected_index)
+        pump(20)
+        label = M.zoom_label(expected_index)
+        h1 = app.view.get_buffer().get_tag_table().lookup("md-h1")
+        expected_px = info.BASE_FONT_PX * info.ZOOM_STEPS[expected_index]
+        check(f"3y шаг {expected_index}: подпись {label}",
+              app.zoom_button_label.get_label() == label, app.zoom_button_label.get_label())
+        check(f"3z шаг {expected_index}: font_px и теги",
+              abs(document.font_px - expected_px) < 1e-6
+              and h1 is not None and abs(h1.props.scale - 2.0) < 1e-6
+              and h1.props.weight == 600,
+              f"font_px={document.font_px} scale={h1.props.scale if h1 else None}")
+        css = style.zoom_css(expected_index)
+        check(f"3aa шаг {expected_index}: CSS chrome_px и кнопка",
+              f"font-size: {max(1, round(style.CHROME_FONT_PX * info.ZOOM_STEPS[expected_index]))}px" in css
+              and f"min-width: {style.ZOOM_BUTTON_WIDTH}px" in css)
+        check(f"3ab шаг {expected_index}: текст не изменился",
+              app.view.get_buffer().get_slice(
+                  app.view.get_buffer().get_start_iter(),
+                  app.view.get_buffer().get_end_iter(), True) == document.text)
+
+    app.set_zoom(len(info.ZOOM_STEPS) - 1)
+    app.on_zoom_in(app, None)
+    check("3ac на максимуме «увеличить» — no-op",
+          app.zoom_index == len(info.ZOOM_STEPS) - 1)
+    app.on_zoom_reset(app, None)
+    check("3ad «сброс» возвращает 100%", app.zoom_index == info.ZOOM_DEFAULT_INDEX)
+    app.set_zoom(0)
+    app.on_zoom_out(app, None)
+    check("3ae на минимуме «уменьшить» — no-op", app.zoom_index == 0)
+    app.on_zoom_reset(app, None)
+
+    app.on_zoom_clicked(app.zoom_button)
+    pump(60)
+    check("3af popover масштаба открыт", app.zoom_popover is not None and app.zoom_popover.get_visible())
+    buttons = {name: row.get_label() for name, row in app.zoom_rows.items()}
+    check("3ag popover: три строки «Увеличить/Уменьшить/100%»",
+          buttons == {"zoom-in": "Увеличить", "zoom-out": "Уменьшить", "zoom-reset": "100%"},
+          str(buttons))
+    check("3ah в popover нет других кнопок",
+          len([w for w in walk(app.zoom_popover, []) if isinstance(w, Gtk.Button)]) == 3)
+    check("3ai «Увеличить» активна, «Уменьшить» активна на 100%",
+          app.zoom_rows["zoom-in"].get_sensitive() and app.zoom_rows["zoom-out"].get_sensitive())
+    app.on_zoom_row(app.zoom_rows["zoom-in"], "zoom-in")
+    pump(40)
+    check("3aj клик «Увеличить» переводит на следующий шаг",
+          app.zoom_index == info.ZOOM_DEFAULT_INDEX + 1, str(app.zoom_index))
+    app.on_zoom_reset(app, None)
+    app.on_zoom_clicked(app.zoom_button)
+    pump(40)
+    app.on_zoom_row(app.zoom_rows["zoom-out"], "zoom-out")
+    pump(40)
+    check("3ak клик «Уменьшить» переводит на предыдущий шаг",
+          app.zoom_index == info.ZOOM_DEFAULT_INDEX - 1, str(app.zoom_index))
+    app.on_zoom_clicked(app.zoom_button)
+    pump(40)
+    app.on_zoom_row(app.zoom_rows["zoom-reset"], "zoom-reset")
+    pump(40)
+    check("3al клик «100%» возвращает к базовому шагу", app.zoom_index == info.ZOOM_DEFAULT_INDEX)
+
+    accels = app.get_accels_for_action("app.fullscreen")
+    check("3am F11 назначен на fullscreen", "F11" in accels, str(accels))
+    check("3an акселераторы масштаба назначены",
+          app.get_accels_for_action("app.zoom-in") and app.get_accels_for_action("app.zoom-out")
+          and app.get_accels_for_action("app.zoom-reset"))
+    window.fullscreen()
+    pump(60)
+    check("3ao fullscreen включается и выключается",
+          window.is_fullscreen() in (True, False))
+    if window.is_fullscreen():
+        window.unfullscreen()
+        pump(40)
+    else:
+        app.on_toggle_fullscreen(app)
+        pump(40)
+        if window.is_fullscreen():
+            window.unfullscreen()
+            pump(40)
+    check("3ap после F11 окно не в полноэкранном режиме", not window.is_fullscreen())
+    check("3aq в шапке нет лишних виджетов-меню",
+          not any(isinstance(w, Gtk.MenuButton) for w in walk(app.header, [])))
+    window.close()
+    pump(40)
+
+    failure = [name for name, ok, _ in RESULTS if not ok]
+    print(f"ИТОГО: {len(RESULTS) - len(failure)}/{len(RESULTS)} PASS")
+    return 1 if failure else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

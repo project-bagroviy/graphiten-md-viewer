@@ -1,0 +1,338 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+"""Render parsed Markdown blocks for a read-only Gtk.TextView.
+
+Each block becomes one or more lines in a flat markup document; block tags
+(``md-*``) are applied per line by ``MarkupDocument.apply``. The view itself
+carries no markup: after ``insert_markup`` the buffer holds plain text, so
+line offsets match 1:1.
+
+Links are emitted by mdparse as ``<a href="url">label</a>`` markup; Pango has
+no ``<a>`` tag, so ``find_links`` folds each one into its label (with the
+surrounding markup kept), records a (start, end, url) span for the click
+handler, and the view underlines it with the plain-text ``md-link`` tag.
+"""
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Pango", "1.0")
+
+from gi.repository import Gtk, Pango
+
+import info
+import mdparse
+from mdparse import escape_markup, heading_scale, inline_markup
+
+PARAGRAPH_MARGIN = 10
+HEADING_MARGIN_TOP = 18
+HEADING_MARGIN_BOTTOM = 8
+LIST_MARGIN = 4
+LIST_INDENT = 22
+QUOTE_MARGIN = 8
+QUOTE_INDENT = 16
+CODE_MARGIN = 10
+CODE_INDENT = 14
+TABLE_MARGIN = 4
+TABLE_INDENT = 22
+TABLE_SEPARATOR = "─" * 24
+RULE_TEXT = "─" * 72
+QUOTE_BAR = "▎"
+QUOTE_PREFIX = QUOTE_BAR + " "
+LIST_BULLET = "• "
+CODE_COLOR = "#dce1e7"
+FONT_FAMILIES = {
+    "sans": "'Noto Sans', 'DejaVu Sans', sans-serif",
+    "mono": "'DejaVu Sans Mono', 'Noto Mono', monospace",
+}
+
+STYLES = {
+    "md-plain": {"family": "sans", "size": 1.0, "top": PARAGRAPH_MARGIN, "bottom": PARAGRAPH_MARGIN},
+    "md-h1": {"family": "sans", "size": heading_scale(1), "weight": info.HEADING_WEIGHT,
+              "top": HEADING_MARGIN_TOP, "bottom": HEADING_MARGIN_BOTTOM},
+    "md-h2": {"family": "sans", "size": heading_scale(2), "weight": info.HEADING_WEIGHT,
+              "top": HEADING_MARGIN_TOP, "bottom": HEADING_MARGIN_BOTTOM},
+    "md-h3": {"family": "sans", "size": heading_scale(3), "weight": info.HEADING_WEIGHT,
+              "top": HEADING_MARGIN_TOP, "bottom": HEADING_MARGIN_BOTTOM},
+    "md-h4": {"family": "sans", "size": heading_scale(4), "weight": info.HEADING_WEIGHT,
+              "top": HEADING_MARGIN_TOP, "bottom": HEADING_MARGIN_BOTTOM},
+    "md-h5": {"family": "sans", "size": heading_scale(5), "weight": info.HEADING_WEIGHT,
+              "top": HEADING_MARGIN_TOP, "bottom": HEADING_MARGIN_BOTTOM},
+    "md-h6": {"family": "sans", "size": heading_scale(6), "weight": info.HEADING_WEIGHT,
+              "top": HEADING_MARGIN_TOP, "bottom": HEADING_MARGIN_BOTTOM},
+    "md-quote": {"family": "sans", "size": 1.0,
+                 "left": QUOTE_MARGIN, "indent": QUOTE_INDENT,
+                 "top": LIST_MARGIN, "bottom": LIST_MARGIN},
+    "md-list": {"family": "sans", "size": 1.0,
+                "left": LIST_MARGIN, "indent": LIST_INDENT,
+                "top": LIST_MARGIN, "bottom": LIST_MARGIN},
+    "md-code-block": {"family": "mono", "size": 0.875,
+                      "left": CODE_MARGIN, "indent": CODE_INDENT,
+                      "top": CODE_MARGIN, "bottom": CODE_MARGIN},
+    "md-table": {"family": "sans", "size": 0.875,
+                 "left": TABLE_MARGIN, "indent": TABLE_INDENT,
+                 "top": LIST_MARGIN, "bottom": LIST_MARGIN},
+    "md-rule": {"family": "sans", "size": 0.85,
+                "top": PARAGRAPH_MARGIN, "bottom": PARAGRAPH_MARGIN},
+    "md-link": {"underline": Pango.Underline.SINGLE},
+}
+
+HEADING_TAGS = {1: "md-h1", 2: "md-h2", 3: "md-h3", 4: "md-h4", 5: "md-h5", 6: "md-h6"}
+
+TAG_TAGS = ("b", "i", "s", "u", "span")
+
+_MARKUP_ENTITIES = (
+    ("&lt;", "<"), ("&gt;", ">"), ("&quot;", '"'), ("&#39;", "'"), ("&amp;", "&"),
+)
+
+def markup_to_plain(markup):
+    """Visible text of inline markup.
+
+    Entities are decoded first: mdparse emits literals as entities, so after
+    decoding every remaining ``<tag>`` is real markup.
+    """
+    text = markup
+    for entity, char in _MARKUP_ENTITIES:
+        text = text.replace(entity, char)
+    position = 0
+    while True:
+        head = text.find("<", position)
+        if head < 0:
+            break
+        close = text.find(">", head)
+        if close < 0:
+            break
+        name = text[head + 1:close].strip().lstrip("/").split(" ", 1)[0]
+        if name in TAG_TAGS:
+            text = text[:head] + text[close + 1:]
+            position = head
+        else:
+            position = close + 1
+    return text
+
+
+def find_links(markup):
+    """Fold ``<a href>`` markup into plain labels.
+
+    Returns ``(label_markup, spans)``: ``label_markup`` keeps <u> around the
+    label so the line still marks where a link is, and ``spans`` holds
+    ``(start, end, url)`` offsets in the visible text of the line.
+    """
+    import html
+
+    out = []
+    spans = []
+    position = 0
+    plain_before = 0
+
+    def append(segment):
+        nonlocal plain_before
+        out.append(segment)
+        plain_before += len(markup_to_plain(segment))
+
+    while True:
+        head = markup.find(mdparse.LINK_OPEN, position)
+        if head < 0:
+            append(markup[position:])
+            break
+        middle = markup.find(mdparse.LINK_MIDDLE, head + len(mdparse.LINK_OPEN))
+        close = markup.find(mdparse.LINK_CLOSE, middle + len(mdparse.LINK_MIDDLE))
+        if middle < 0 or close < 0:
+            append(markup[position:])
+            break
+        url = html.unescape(markup[head + len(mdparse.LINK_OPEN):middle])
+        if url.lower().startswith(("javascript:", "data:", "vbscript:")):
+            url = ""
+        label_markup = markup[middle + len(mdparse.LINK_MIDDLE):close]
+        append(markup[position:head])
+        start = plain_before
+        if url:
+            out.append(f"<u>{label_markup}</u>")
+        else:
+            out.append(label_markup)
+        plain_before += len(markup_to_plain(label_markup))
+        spans.append((start, plain_before, url))
+        position = close + len(mdparse.LINK_CLOSE)
+    return "".join(out), spans
+
+
+def tag_properties(style, font_px):
+    """Gtk.TextTag properties for one STYLES row."""
+    properties = {}
+    if "family" in style:
+        properties["family"] = FONT_FAMILIES[style["family"]]
+    if "size" in style and style["size"] != 1.0:
+        properties["scale"] = float(style["size"])
+    if "weight" in style:
+        properties["weight"] = int(style["weight"])
+    if "foreground" in style:
+        properties["foreground"] = style["foreground"]
+    if "underline" in style:
+        properties["underline"] = style["underline"]
+    if "left" in style:
+        properties["left-margin"] = int(round(style["left"] * font_px))
+    if "indent" in style:
+        properties["indent"] = int(round(style["indent"] * font_px))
+    return properties
+
+
+class MarkupDocument:
+    """Rendered lines with their block tag, visible link spans and font size."""
+
+    def __init__(self):
+        self.lines = []
+        self.line_tags = []
+        self.line_links = []
+        self.line_plain = []
+        self.font_px = info.BASE_FONT_PX
+
+    def _append(self, tag, markup, links, indent):
+        plain = markup_to_plain(markup)
+        self.lines.append(markup)
+        self.line_plain.append(plain)
+        self.line_tags.append((tag, indent))
+        self.line_links.append(tuple(links))
+
+    def add_line(self, tag, markup, links=(), indent=None):
+        self._append(tag, markup, links, indent)
+
+    def add_blank(self):
+        self._append("md-plain", "", (), None)
+
+    def trim(self):
+        while self.lines and self.line_plain[-1] == "" and not self.line_links[-1]:
+            self.lines.pop()
+            self.line_plain.pop()
+            self.line_tags.pop()
+            self.line_links.pop()
+
+    @property
+    def markup(self):
+        return "\n".join(self.lines)
+
+    @property
+    def text(self):
+        return "\n".join(self.line_plain)
+
+    def ensure_tags(self, buffer):
+        """(Re)create the md-* TextTags on ``buffer`` for this font size."""
+        table = buffer.get_tag_table()
+        for name, style in STYLES.items():
+            properties = tag_properties(style, self.font_px)
+            tag = table.lookup(name)
+            if tag is None:
+                buffer.create_tag(name, **properties)
+            else:
+                for key, value in properties.items():
+                    tag.set_property(key, value)
+
+    def apply(self, buffer):
+        """Replace ``buffer`` content with this document."""
+        self.ensure_tags(buffer)
+        buffer.set_text("", 0)
+        buffer.insert_markup(buffer.get_end_iter(), self.markup, -1)
+        table = buffer.get_tag_table()
+        offset = 0
+        for index, (tag, _indent) in enumerate(self.line_tags):
+            length = len(self.line_plain[index])
+            begin = buffer.get_iter_at_offset(offset)
+            end = buffer.get_iter_at_offset(offset + length)
+            if length == 0:
+                end = buffer.get_iter_at_offset(min(offset + 1, buffer.get_char_count()))
+            buffer.apply_tag(table.lookup(tag), begin, end)
+            for start, finish, _url in self.line_links[index]:
+                buffer.apply_tag(
+                    table.lookup("md-link"),
+                    buffer.get_iter_at_offset(offset + start),
+                    buffer.get_iter_at_offset(offset + finish),
+                )
+            offset += length + 1
+        return buffer
+
+    def links_at(self, offset):
+        """URLs of the links covering a plain-text offset."""
+        cursor = 0
+        for index, plain in enumerate(self.line_plain):
+            if offset <= cursor + len(plain):
+                column = offset - cursor
+                return [url for start, finish, url in self.line_links[index]
+                        if url and start <= column < finish]
+            cursor += len(plain) + 1
+        return []
+
+
+def _render_inline(document, tag, text, indent=None, prefix=""):
+    markup, spans = find_links(inline_markup(text))
+    if prefix:
+        shift = len(markup_to_plain(prefix))
+        spans = [(start + shift, finish + shift, url) for start, finish, url in spans]
+        markup = prefix + markup
+    document.add_line(tag, markup, spans, indent)
+
+
+def _render_plain(document, tag, text, indent=None):
+    markup, spans = find_links(inline_markup(text, with_links=False))
+    document.add_line(tag, markup, spans, indent)
+
+
+def render_block(document, block):
+    """Append one block's lines to ``document``."""
+    kind = block.get("kind")
+    if kind == "quote":
+        _render_quote(document, block)
+    elif kind == "table":
+        _render_table(document, block)
+    elif kind == "code":
+        for line in (block["text"] or " ").split("\n"):
+            document.add_line("md-code-block",
+                              f'<span foreground="{CODE_COLOR}">{escape_markup(line) if line else " "}</span>')
+    elif kind == "rule":
+        document.add_line("md-rule", escape_markup(RULE_TEXT))
+    elif kind == "heading":
+        _render_plain(document, HEADING_TAGS.get(block["level"], "md-h3"), block["text"])
+    elif kind == "list_item":
+        marker = f'{block.get("number", 1)}. ' if block["list"] == "ordered" else LIST_BULLET
+        _render_inline(document, "md-list", block["text"],
+                       indent=LIST_INDENT + block.get("indent", 0), prefix=marker)
+    else:
+        _render_inline(document, "md-plain", block["text"])
+
+
+def _render_quote(document, block):
+    for line in block["text"].split("\n"):
+        if not line.strip():
+            document.add_line("md-quote", escape_markup(QUOTE_BAR))
+            continue
+        markup, spans = find_links(inline_markup(line.lstrip(), with_links=False))
+        shift = len(QUOTE_PREFIX)
+        shifted = [(start + shift, finish + shift, url) for start, finish, url in spans]
+        document.add_line("md-quote", f"{escape_markup(QUOTE_PREFIX)}{markup}", shifted)
+
+
+def _render_table(document, block):
+    header = block["header"]
+    width = len(header)
+    bar = '<span foreground="#8b949e">│</span>'
+    for row_index, row in enumerate([header] + block["rows"]):
+        cells = []
+        for column in range(width):
+            body = inline_markup(row[column] if column < len(row) else "", with_links=False)
+            cells.append(f"<b>{body}</b>" if row_index == 0 else body)
+        document.add_line("md-table", f" {bar} ".join(cells))
+        if row_index == 0:
+            document.add_line("md-table", f'<span foreground="#30363d">{TABLE_SEPARATOR}</span>')
+
+
+def render(blocks, font_px=info.BASE_FONT_PX):
+    """Render parsed blocks into one MarkupDocument for ``font_px``."""
+    document = MarkupDocument()
+    document.font_px = font_px
+    for block in blocks:
+        render_block(document, block)
+        document.add_blank()
+    document.trim()
+    return document
+
+
+def render_markdown(source, font_px=info.BASE_FONT_PX):
+    return render(mdparse.parse(source), font_px)
