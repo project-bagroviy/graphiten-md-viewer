@@ -27,11 +27,11 @@ FONT_MONO_SCSS = (
     'ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas, monospace'
 )
 BASE_FONT_PX = 16
-LINE_HEIGHT = 1.5
+LINE_HEIGHT = 1.45
 HEADING_WEIGHT = 600
 
-MARGIN_X = 32
-MARGIN_Y = 28
+MARGIN_X = 24
+MARGIN_Y = 18
 
 # Midnight palette (Graphiten 1.0.0).
 COLOR_BG = "#050608"

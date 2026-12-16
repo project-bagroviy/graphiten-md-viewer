@@ -156,6 +156,18 @@ def main():
           "Noto Sans" in h1.props.family and "sans-serif" in h1.props.family, h1.props.family)
     code_tag = buf.get_tag_table().lookup("md-code-block")
     check("1u код моноширинный", "Mono" in (code_tag.props.family or ""), code_tag.props.family)
+    table_tag = buf.get_tag_table().lookup("md-table")
+    check("1u2 код в отдельной зоне: фон в таблице стилей + отступ 16 px",
+          "background" in mdrender.STYLES["md-code-block"]
+          and code_tag.props.left_margin == 16, f"left={code_tag.props.left_margin}")
+    check("1u3 таблица: моно + фон + отступ 8 px",
+          table_tag is not None and "Mono" in (table_tag.props.family or "")
+          and "background" in mdrender.STYLES["md-table"]
+          and table_tag.props.left_margin == 8,
+          f"family={table_tag.props.family} left={table_tag.props.left_margin}")
+    check("1u4 интерлиньяж плотный: above/below <= 6 px у текста",
+          buf.get_tag_table().lookup("md-plain").props.pixels_above_lines <= 6
+          and buf.get_tag_table().lookup("md-plain").props.pixels_below_lines <= 6)
 
     big = "x" * (info.MARKDOWN_MAX_BYTES + 10)
     started = time.monotonic()

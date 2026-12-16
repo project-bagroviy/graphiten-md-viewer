@@ -20,7 +20,7 @@
 - **Шрифты как у GitHub markdown.** Без засечек:
   `-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif`;
   код: `ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas, monospace`.
-  Базовый размер 16 px, `line-height` ~1.5, заголовки weight 600.
+  Базовый размер 16 px, `line-height` ~1.45, заголовки weight 600.
 - **Цвета Graphiten Midnight.** Фон `#050608`, шапка `#12151a`, текст
   `#dce1e7`, выделение `#1e3a5f`, акцент `rgba(53,132,228,0.26)`,
   hover `rgba(53,132,228,0.12)`. Схема `Adw.ColorScheme.FORCE_DARK`.

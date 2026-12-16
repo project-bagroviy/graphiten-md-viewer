@@ -62,6 +62,11 @@ def main():
         tags, doc = layout(source)
         check(f"2a {name}: {expected}", tags == expected, f"{tags} ({len(doc.lines)} lines)")
 
+    _, doc = layout("| A | BB |\n|---|---|\n| long | x |\n| y | z |")
+    check("2a2 таблица: колонки выровнены по ширине (моно-сетка)",
+          doc.line_plain[0] == "A    ┃ BB" and doc.line_plain[2] == "y    ┃ z",
+          repr(doc.line_plain[:3]))
+
     tags, doc = layout("> q\n>\n> - item")
     check("2b цитата с пустой строкой и списком: 3 строки md-quote",
           tags == ["md-quote"] * 3, str(tags))
@@ -93,8 +98,8 @@ def main():
     doc = mdrender.render_markdown("# T\n\n```\ncode\n```", font_px=24.0)
     check("2k font_px сохраняется в документе", doc.font_px == 24.0)
     attrs = mdrender.tag_properties(mdrender.STYLES["md-list"], 24.0)
-    check("2l левый отступ масштабируется с font_px",
-          attrs["indent"] == round(mdrender.LIST_INDENT * 24.0), str(attrs))
+    check("2l отступы — в px (не масштабируются font_px: иначе 16px давал 384px)",
+          attrs["indent"] == 0 and attrs["left-margin"] == 8, str(attrs))
 
     buf = Gtk.TextBuffer()
     h1 = buf.create_tag("md-h1", scale=2.0, weight=600)

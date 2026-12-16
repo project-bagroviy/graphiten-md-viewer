@@ -24,9 +24,9 @@ import info
 import mdparse
 from mdparse import escape_markup, heading_scale, inline_markup
 
-PARAGRAPH_MARGIN = 10
-HEADING_MARGIN_TOP = 18
-HEADING_MARGIN_BOTTOM = 8
+PARAGRAPH_MARGIN = 6
+HEADING_MARGIN_TOP = 14
+HEADING_MARGIN_BOTTOM = 5
 LIST_MARGIN = 4
 LIST_INDENT = 22
 QUOTE_MARGIN = 8
@@ -63,17 +63,17 @@ STYLES = {
     "md-h6": {"family": "sans", "size": heading_scale(6), "weight": info.HEADING_WEIGHT,
               "top": HEADING_MARGIN_TOP, "bottom": HEADING_MARGIN_BOTTOM},
     "md-quote": {"family": "sans", "size": 1.0,
-                 "left": QUOTE_MARGIN, "indent": QUOTE_INDENT,
+                 "left": 12, "indent": 0,
                  "top": LIST_MARGIN, "bottom": LIST_MARGIN},
     "md-list": {"family": "sans", "size": 1.0,
-                "left": LIST_MARGIN, "indent": LIST_INDENT,
+                "left": 8, "indent": 0,
                 "top": LIST_MARGIN, "bottom": LIST_MARGIN},
     "md-code-block": {"family": "mono", "size": 0.875,
-                      "left": CODE_MARGIN, "indent": CODE_INDENT,
+                      "left": 16, "indent": 0,
                       "top": 2, "bottom": 2,
                       "background": CODE_BG, "pad": 8},
     "md-table": {"family": "mono", "size": 0.875,
-                 "left": TABLE_MARGIN, "indent": 0,
+                 "left": 8, "indent": 0,
                  "top": 2, "bottom": 2,
                  "background": TABLE_BG},
     "md-rule": {"family": "sans", "size": 0.85,
@@ -180,10 +180,16 @@ def tag_properties(style, font_px):
         properties["underline"] = style["underline"]
     if "background" in style:
         properties["paragraph-background"] = style["background"]
+    if "pad" in style:
+        # Padding around a code/table block (above/below the first/last line).
+        properties["pixels-above-lines"] = style["pad"]
+        properties["pixels-below-lines"] = style["pad"]
+    # left/indent are in px (not em): they used to be scaled by font_px and
+    # produced ~380 px of indent at 16 px, which read as broken layout.
     if "left" in style:
-        properties["left-margin"] = int(round(style["left"] * font_px))
+        properties["left-margin"] = int(style["left"])
     if "indent" in style:
-        properties["indent"] = int(round(style["indent"] * font_px))
+        properties["indent"] = int(style["indent"])
     return properties
 
 
