@@ -48,6 +48,9 @@ def read_text_file(path):
     return data.decode("utf-8", "replace").replace("\x00", "\ufffd")
 
 
+POPOVER_OFFSET_Y = 8
+
+
 class ViewerApplication(Adw.Application):
     def __init__(self, argv=None):
         unique = os.environ.get("GRAPHITEN_MD_UNIQUE", "1") == "1"
@@ -242,6 +245,8 @@ class ViewerApplication(Adw.Application):
         popover.add_css_class(style.CLASS_POPOVER)
         popover.set_has_arrow(False)
         popover.set_parent(self.zoom_button)
+        # Drop the panel 8 px below the button so it never overlaps the header.
+        popover.set_offset(0, POPOVER_OFFSET_Y)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         box.set_margin_top(6)
         box.set_margin_bottom(6)

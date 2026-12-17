@@ -35,6 +35,7 @@ MARGIN_Y = 18
 COLOR_BG = "#13161b"  # window background, 20% darker than #181c22
 COLOR_HEADER = "#414448"  # midnight #12151a lightened 20% toward white
 COLOR_ICON = "#ffffff"
+COLOR_BORDER = "#8b949e"  # gray border of the zoom popover
 COLOR_FG = "#dce1e7"
 COLOR_SELECTION = "#1e3a5f"
 COLOR_SELECTION_FG = "#dce1e7"

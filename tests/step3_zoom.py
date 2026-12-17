@@ -210,11 +210,14 @@ def main():
           and app.zoom_popover.get_has_arrow() is False,
           str(app.zoom_popover.get_css_classes()))
     css = style.zoom_css(app.zoom_index)
-    check("3ai2 поверхность попавера прозрачна, панель — только > contents",
+    check("3ai2 поверхность попавера прозрачна, панель — только > contents (серая рамка 2px)",
           f"popover.{style.CLASS_POPOVER} > contents" in css
-          and f"border: 2px solid {info.COLOR_ICON}" in css
+          and f"border: 2px solid {info.COLOR_BORDER}" in css
           and f"border-radius: {style.RADIUS_WINDOW}px" in css
           and f"popover.{style.CLASS_POPOVER} {{" in css)
+    check("3ai2b попавер сдвинут на 8 px вниз (не наезжает на шапку)",
+          M.POPOVER_OFFSET_Y == 8 and app.zoom_popover.get_offset()[1] == 8,
+          str(app.zoom_popover.get_offset()))
     check("3ai3 окно-фон не красит попавер: .background:not(.md-popover)",
           f"window.{style.CLASS_VIEWER_WINDOW} .background:not(.{style.CLASS_POPOVER})" in css
           and f"window.{style.CLASS_VIEWER_WINDOW} .background," not in css)

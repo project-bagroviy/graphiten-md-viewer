@@ -123,7 +123,7 @@ popover.{CLASS_POPOVER} > contents {{
     background-color: {info.COLOR_BG};
     color: {info.COLOR_FG};
     border-radius: {RADIUS_WINDOW}px;
-    border: 2px solid {info.COLOR_ICON};
+    border: 2px solid {info.COLOR_BORDER};
     background-clip: padding-box;
     box-shadow: none;
     padding: 8px;
