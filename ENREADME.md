@@ -41,10 +41,14 @@
 ## Run
 
 ```bash
-./run.sh                 # empty window with a hint
-./run.sh file.md         # open a file
+./run.sh                 # empty window with a hint (maximized)
+./run.sh file.md         # open a file (maximized)
 ./run.sh path/to/README.md
+./run.sh --window file.md  # normal window
 ```
+
+The window opens **maximized** by default (fills the screen but keeps the
+GNOME top bar; `F11` toggles real fullscreen).
 
 Requires Python 3, GTK 4, Libadwaita, PyGObject (`python3-gi`,
 `gir1.2-gtk-4.0`, `gir1.2-adw-1`, `gir1.2-pango-1.0`).
