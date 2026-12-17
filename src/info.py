@@ -32,11 +32,12 @@ MARGIN_X = 24
 MARGIN_Y = 18
 
 # Midnight palette (Graphiten 1.0.0).
-COLOR_BG = "#0d1117"  # GitHub dark canvas (midnight #050608 read as too black)
+COLOR_BG = "#191d23"  # GitHub dark canvas #0d1117 lightened 5%
 COLOR_HEADER = "#414448"  # midnight #12151a lightened 20% toward white
 COLOR_ICON = "#ffffff"
 COLOR_FG = "#dce1e7"
 COLOR_SELECTION = "#1e3a5f"
 COLOR_SELECTION_FG = "#dce1e7"
 COLOR_ACCENT = "rgba(53, 132, 228, 0.26)"
+COLOR_CODE_EDGE = "#e8944a"  # warm orange accent for the code frame lines
 COLOR_HOVER = "rgba(53, 132, 228, 0.12)"

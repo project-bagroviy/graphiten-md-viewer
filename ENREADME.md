@@ -14,7 +14,7 @@
   blockquotes (`>`), fenced and indented code, tables, thematic breaks; inline
   `**bold**`, `*italic*`, `***bold italic***`, `` `code` ``, `~~strike~~`,
   `[text](url)` links and bare `https://…` URLs.
-  **Code in a frame**: card `#161b22` with top/bottom border lines and a
+  **Code in a frame**: card `#22262d` with orange top/bottom border lines and a
   language label, 16 px indent; **tables** are a monospace grid with column
   alignment (`:--:`/`--:`/`--`) and a dark background; text 16 px,
   `line-height` ~1.45, page margins 24/18 px.
@@ -25,7 +25,7 @@
   `-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif`;
   code stack: `ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas, monospace`.
   Base 17 px, line-height ~1.4, headings weight 600.
-- **Graphiten Midnight colours.** Window `#0d1117` (GitHub dark), header `#414448` (midnight `#12151a` lightened 20%), text
+- **Graphiten Midnight colours.** Window `#191d23` (GitHub dark +5%), header `#414448` (midnight `#12151a` lightened 20%), text
   `#dce1e7`, selection `#1e3a5f`, accent `rgba(53,132,228,0.26)`, hover
   `rgba(53,132,228,0.12)`. Scheme `Adw.ColorScheme.FORCE_DARK`.
 - **Stock thin window.** `Adw.ApplicationWindow` + `Adw.HeaderBar` (CSD,

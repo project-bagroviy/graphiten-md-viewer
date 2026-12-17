@@ -36,8 +36,8 @@ RULE_TEXT = "─" * 72
 QUOTE_BAR = "▎"
 QUOTE_PREFIX = QUOTE_BAR + " "
 LIST_BULLET = "• "
-CODE_BG = "#161b22"
-TABLE_BG = "#161b22"
+CODE_BG = "#22262d"  # GitHub code bg #161b22 lightened 5%
+TABLE_BG = "#22262d"
 TABLE_MAX_WIDTH = 88  # chars: keep rows inside a ~920 px window without wrapping
 FONT_FAMILIES = {
     "sans": "'Noto Sans', 'DejaVu Sans', sans-serif",
@@ -66,7 +66,7 @@ STYLES = {
                 "top": LIST_MARGIN, "bottom": LIST_MARGIN},
     "md-code-lang": {"family": "mono", "size": 0.75, "foreground": "#8b949e",
                      "left": 16, "indent": 0, "top": 8, "bottom": 2},
-    "md-code-edge": {"family": "mono", "size": 0.85, "foreground": "#30363d",
+    "md-code-edge": {"family": "mono", "size": 0.85, "foreground": info.COLOR_CODE_EDGE,
                      "left": 16, "indent": 0, "top": 2, "bottom": 2},
     "md-code-block": {"family": "mono", "size": 0.875,
                       "left": 16, "indent": 0,
