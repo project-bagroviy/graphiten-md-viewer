@@ -14,7 +14,7 @@
   blockquotes (`>`), fenced and indented code, tables, thematic breaks; inline
   `**bold**`, `*italic*`, `***bold italic***`, `` `code` ``, `~~strike~~`,
   `[text](url)` links and bare `https://…` URLs.
-  **Code in a frame**: card `#21252c` with orange top/bottom border lines and a
+  **Code in a frame**: card `#21252c` with muted-orange top/bottom border lines and a
   language label, 16 px indent; **tables** are a monospace grid with column
   alignment (`:--:`/`--:`/`--`) and a dark background; text 16 px,
   `line-height` ~1.45, page margins 24/18 px.

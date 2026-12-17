@@ -39,5 +39,5 @@ COLOR_FG = "#dce1e7"
 COLOR_SELECTION = "#1e3a5f"
 COLOR_SELECTION_FG = "#dce1e7"
 COLOR_ACCENT = "rgba(53, 132, 228, 0.26)"
-COLOR_CODE_EDGE = "#e8944a"  # warm orange accent for the code frame lines
+COLOR_CODE_EDGE = "#cc9463"  # orange accent muted 30% with gray (softer for the eyes)
 COLOR_HOVER = "rgba(53, 132, 228, 0.12)"
