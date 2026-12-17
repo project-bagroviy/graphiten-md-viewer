@@ -104,11 +104,22 @@ headerbar button.{CLASS_ZOOM_BUTTON}:active {{
     background-color: {info.COLOR_ACCENT};
 }}
 popover,
+popover.background {{
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+}}
+popover.background > contents,
+popover.background > arrow,
 popover > contents,
 popover > arrow {{
     background-color: {info.COLOR_BG};
     color: {info.COLOR_FG};
+    background-clip: padding-box;
+    border: none;
+    box-shadow: none;
 }}
+popover.background > contents,
 popover > contents {{
     border-radius: {RADIUS_WINDOW}px;
 }}
