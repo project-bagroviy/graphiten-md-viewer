@@ -98,10 +98,10 @@ def main():
               and window.get_title() == "нет-такого.md"
               and not app.title_label.get_tooltip_text())
         check("4l путь сбрасывается после ошибки", app.path is None)
-        check("4m --fullscreen: окно запускается на весь экран по умолчанию",
-              M.ViewerApplication([]).launch_fullscreen is True
-              and M.ViewerApplication(["--window"]).launch_fullscreen is False
-              and M.ViewerApplication(["--fullscreen"]).launch_fullscreen is True)
+        check("4m по умолчанию окно развёрнуто (maximize, панель GNOME видна); --window — обычное",
+              M.ViewerApplication([]).launch_maximized is True
+              and M.ViewerApplication(["--window"]).launch_maximized is False
+              and M.ViewerApplication(["--fullscreen"]).launch_maximized is True)
 
         binary = os.path.join(work, "бинарный.md")
         with open(binary, "wb") as handle:

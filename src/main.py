@@ -68,7 +68,7 @@ class ViewerApplication(Adw.Application):
         self.styles = style.StyleManager()
         argv = list(argv if argv is not None else sys.argv[1:])
         windowed = "--window" in argv
-        self.launch_fullscreen = (
+        self.launch_maximized = (
             not windowed
             and ("--fullscreen" in argv or os.environ.get("GRAPHITEN_MD_FULLSCREEN", "1") == "1")
         )
@@ -99,7 +99,7 @@ class ViewerApplication(Adw.Application):
         if self.window is None:
             self.build_window()
         self.window.present()
-        self._maybe_fullscreen()
+        self._maybe_maximized()
 
     def do_open(self, files, _n_files, _hint):
         if self.window is None:
@@ -110,7 +110,7 @@ class ViewerApplication(Adw.Application):
                 self.load_path(path)
                 break
         self.window.present()
-        self._maybe_fullscreen()
+        self._maybe_maximized()
 
     def build_window(self):
         window = Adw.ApplicationWindow(
@@ -261,9 +261,11 @@ class ViewerApplication(Adw.Application):
         for index, row in self.zoom_rows.items():
             row.set_sensitive(index != self.zoom_index)
 
-    def _maybe_fullscreen(self):
-        if self.launch_fullscreen and self.window is not None and not self.window.is_fullscreen():
-            self.window.fullscreen()
+    def _maybe_maximized(self):
+        # Maximized (not fullscreen): the window fills the work area and the
+        # GNOME Shell top bar stays visible.
+        if self.launch_maximized and self.window is not None:
+            self.window.maximize()
 
     def _update_window_shape(self, window, _pspec=None):
         """Rounded corners with CSD; squared when fullscreen, tiled or maximized."""
