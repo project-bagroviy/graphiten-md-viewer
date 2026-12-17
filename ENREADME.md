@@ -18,8 +18,8 @@
   language label, 16 px indent; **tables** are a monospace grid with column
   alignment (`:--:`/`--:`/`--`) and a dark background; text 16 px,
   `line-height` ~1.45, page margins 24/18 px.
-- **Zoom.** One button in the header (`100%`) opens three actions:
-  "Zoom in", "Zoom out", "100%". Steps: 88 / 100 / 112 / 125 / 150 %.
+- **Zoom.** One button in the header (`100%`) opens a dropdown list of
+  percentages: 88 / 100 / 112 / 125 / 150 %.
   Shortcuts: `Ctrl++`, `Ctrl+−`, `Ctrl+0`.
 - **GitHub markdown fonts.** Sans stack:
   `-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif`;
@@ -71,7 +71,7 @@ Application id `io.graphiten.mdviewer`, desktop entry
 | `src/style.py` | single CSS provider: Midnight palette and zoom |
 | `src/main.py` | `ViewerApplication`, window, zoom button, file opening |
 
-Tables (`STYLES`, `ZOOM_STEPS`, `ZOOM_ACTIONS`, `FONT_FAMILIES`) and named signal
+Tables (`STYLES`, `ZOOM_STEPS`, `FONT_FAMILIES`) and named signal
 methods keep the code ready for a C port.
 
 ## Headless tests

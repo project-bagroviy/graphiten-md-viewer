@@ -188,29 +188,31 @@ def main():
     pump(60)
     check("3af popover масштаба открыт", app.zoom_popover is not None and app.zoom_popover.get_visible())
     buttons = {name: row.get_label() for name, row in app.zoom_rows.items()}
-    check("3ag popover: три строки «Увеличить/Уменьшить/100%»",
-          buttons == {"zoom-in": "Увеличить", "zoom-out": "Уменьшить", "zoom-reset": "100%"},
-          str(buttons))
-    check("3ah в popover нет других кнопок",
-          len([w for w in walk(app.zoom_popover, []) if isinstance(w, Gtk.Button)]) == 3)
-    check("3ai «Увеличить» активна, «Уменьшить» активна на 100%",
-          app.zoom_rows["zoom-in"].get_sensitive() and app.zoom_rows["zoom-out"].get_sensitive())
-    app.on_zoom_row(app.zoom_rows["zoom-in"], "zoom-in")
+    expected = {i: f"{round(info.ZOOM_STEPS[i] * 100)}%" for i in range(len(info.ZOOM_STEPS))}
+    check("3ag popover: список из номеров-процентов (88/100/112/125/150%)",
+          buttons == expected, str(buttons))
+    check("3ah в popover нет других кнопок, кроме списка процентов",
+          len([w for w in walk(app.zoom_popover, []) if isinstance(w, Gtk.Button)])
+          == len(info.ZOOM_STEPS))
+    check("3ai текущий шаг в списке неактивен, остальные активны",
+          not app.zoom_rows[info.ZOOM_DEFAULT_INDEX].get_sensitive()
+          and app.zoom_rows[info.ZOOM_DEFAULT_INDEX + 1].get_sensitive())
+    app.on_zoom_choice(app.zoom_rows[info.ZOOM_DEFAULT_INDEX + 1], info.ZOOM_DEFAULT_INDEX + 1)
     pump(40)
-    check("3aj клик «Увеличить» переводит на следующий шаг",
+    check("3aj выбор следующего процента меняет зум",
           app.zoom_index == info.ZOOM_DEFAULT_INDEX + 1, str(app.zoom_index))
     app.on_zoom_reset(app, None)
     app.on_zoom_clicked(app.zoom_button)
     pump(40)
-    app.on_zoom_row(app.zoom_rows["zoom-out"], "zoom-out")
+    app.on_zoom_choice(app.zoom_rows[info.ZOOM_DEFAULT_INDEX - 1], info.ZOOM_DEFAULT_INDEX - 1)
     pump(40)
-    check("3ak клик «Уменьшить» переводит на предыдущий шаг",
+    check("3ak выбор меньшего процента меняет зум",
           app.zoom_index == info.ZOOM_DEFAULT_INDEX - 1, str(app.zoom_index))
     app.on_zoom_clicked(app.zoom_button)
     pump(40)
-    app.on_zoom_row(app.zoom_rows["zoom-reset"], "zoom-reset")
+    app.on_zoom_choice(app.zoom_rows[info.ZOOM_DEFAULT_INDEX], info.ZOOM_DEFAULT_INDEX)
     pump(40)
-    check("3al клик «100%» возвращает к базовому шагу", app.zoom_index == info.ZOOM_DEFAULT_INDEX)
+    check("3al выбор 100% возвращает к базовому шагу", app.zoom_index == info.ZOOM_DEFAULT_INDEX)
 
     accels = app.get_accels_for_action("app.fullscreen")
     check("3am F11 назначен на fullscreen", "F11" in accels, str(accels))

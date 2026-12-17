@@ -19,11 +19,6 @@ import style
 
 EMPTY_STATE_HINT = "Откройте файл Markdown: Ctrl+O или `graphiten-md-viewer file.md`.\n"
 
-ZOOM_ACTIONS = (
-    (1, "Увеличить", "zoom-in"),
-    (-1, "Уменьшить", "zoom-out"),
-    (0, "100%", "zoom-reset"),
-)
 
 
 def zoom_index(index):
@@ -229,38 +224,33 @@ class ViewerApplication(Adw.Application):
         self.zoom_popover.popup()
 
     def build_zoom_popover(self):
+        """One dropdown list of zoom percentages (no +/- buttons)."""
         popover = Gtk.Popover()
         popover.set_parent(self.zoom_button)
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        box.set_margin_top(8)
-        box.set_margin_bottom(8)
-        box.set_margin_start(8)
-        box.set_margin_end(8)
-        for level, title, action in ZOOM_ACTIONS:
-            row = Gtk.Button(label=title, css_classes=[style.CLASS_POPOVER_ROW])
-            row.connect("clicked", self.on_zoom_row, action)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        box.set_margin_top(6)
+        box.set_margin_bottom(6)
+        box.set_margin_start(6)
+        box.set_margin_end(6)
+        self.zoom_rows = {}
+        for index in range(len(info.ZOOM_STEPS)):
+            row = Gtk.Button(label=zoom_label(index), css_classes=[style.CLASS_POPOVER_ROW])
+            row.connect("clicked", self.on_zoom_choice, index)
             box.append(row)
-            self.zoom_rows[action] = row
+            self.zoom_rows[index] = row
         popover.set_child(box)
         self.zoom_popover = popover
         self.update_zoom_rows()
 
-    def on_zoom_row(self, _row, action):
-        if action == "zoom-in":
-            self.set_zoom(self.zoom_index + 1)
-        elif action == "zoom-out":
-            self.set_zoom(self.zoom_index - 1)
-        else:
-            self.set_zoom(info.ZOOM_DEFAULT_INDEX)
+    def on_zoom_choice(self, _row, index):
+        self.set_zoom(index)
         if self.zoom_popover is not None:
             self.zoom_popover.popdown()
 
     def update_zoom_rows(self):
-        if not self.zoom_rows:
-            return
-        self.zoom_rows["zoom-in"].set_sensitive(self.zoom_index < len(info.ZOOM_STEPS) - 1)
-        self.zoom_rows["zoom-out"].set_sensitive(self.zoom_index > 0)
-        self.zoom_rows["zoom-reset"].set_sensitive(self.zoom_index != info.ZOOM_DEFAULT_INDEX)
+        """Mark the current step in the list (disabled look for the active one)."""
+        for index, row in self.zoom_rows.items():
+            row.set_sensitive(index != self.zoom_index)
 
     def _update_window_shape(self, window, _pspec=None):
         """Rounded corners with CSD; squared when fullscreen, tiled or maximized."""
