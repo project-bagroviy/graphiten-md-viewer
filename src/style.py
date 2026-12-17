@@ -124,7 +124,7 @@ popover button.{CLASS_POPOVER_ROW}:disabled {{
 """
 
 
-def _document_css():
+def _document_css(doc_px):
     return f"""
 window.{CLASS_VIEWER_WINDOW},
 window.{CLASS_VIEWER_WINDOW} .background,
@@ -137,6 +137,7 @@ window.{CLASS_VIEWER_WINDOW} textview > text {{
     font-family: {FONT_SANS};
     background-color: transparent;
     color: {info.COLOR_FG};
+    font-size: {doc_px}px;
 }}
 window.{CLASS_VIEWER_WINDOW} textview text selection {{
     background-color: {info.COLOR_SELECTION};
@@ -268,7 +269,7 @@ def zoom_css(index):
     """Stylesheet for one zoom step; ``index`` is clamped to the table."""
     step = info.ZOOM_STEPS[max(0, min(index, len(info.ZOOM_STEPS) - 1))]
     chrome_px = max(1, round(CHROME_FONT_PX * step))
-    return _document_css() + _header_css(chrome_px) + window_css()
+    return _document_css(round(info.BASE_FONT_PX * step)) + _header_css(chrome_px) + window_css()
 
 
 class StyleManager:

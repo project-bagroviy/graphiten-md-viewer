@@ -165,9 +165,9 @@ def main():
           and "background" in mdrender.STYLES["md-table"]
           and table_tag.props.left_margin == 8,
           f"family={table_tag.props.family} left={table_tag.props.left_margin}")
-    check("1u4 интерлиньяж плотный: above/below <= 6 px у текста",
-          buf.get_tag_table().lookup("md-plain").props.pixels_above_lines <= 6
-          and buf.get_tag_table().lookup("md-plain").props.pixels_below_lines <= 6)
+    check("1u4 интерлиньяж плотный: above/below <= 8 px у текста",
+          buf.get_tag_table().lookup("md-plain").props.pixels_above_lines <= 8
+          and buf.get_tag_table().lookup("md-plain").props.pixels_below_lines <= 8)
 
     big = "x" * (info.MARKDOWN_MAX_BYTES + 10)
     started = time.monotonic()

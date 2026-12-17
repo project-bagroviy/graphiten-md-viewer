@@ -14,8 +14,8 @@
   blockquotes (`>`), fenced and indented code, tables, thematic breaks; inline
   `**bold**`, `*italic*`, `***bold italic***`, `` `code` ``, `~~strike~~`,
   `[text](url)` links and bare `https://…` URLs.
-  **Code lives in a dedicated zone**: dark card `#12151a`, 16 px indent, language
-  label (when set) above the block; **tables** are a monospace grid with column
+  **Code in a frame**: card `#161b22` with top/bottom border lines and a
+  language label, 16 px indent; **tables** are a monospace grid with column
   alignment (`:--:`/`--:`/`--`) and a dark background; text 16 px,
   `line-height` ~1.45, page margins 24/18 px.
 - **Zoom.** One button in the header (`100%`) opens three actions:
@@ -24,8 +24,8 @@
 - **GitHub markdown fonts.** Sans stack:
   `-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif`;
   code stack: `ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas, monospace`.
-  Base 16 px, line-height ~1.45, headings weight 600.
-- **Graphiten Midnight colours.** Window `#050608`, header `#414448` (midnight `#12151a` lightened 20%), text
+  Base 17 px, line-height ~1.4, headings weight 600.
+- **Graphiten Midnight colours.** Window `#0d1117` (GitHub dark), header `#414448` (midnight `#12151a` lightened 20%), text
   `#dce1e7`, selection `#1e3a5f`, accent `rgba(53,132,228,0.26)`, hover
   `rgba(53,132,228,0.12)`. Scheme `Adw.ColorScheme.FORCE_DARK`.
 - **Stock thin window.** `Adw.ApplicationWindow` + `Adw.HeaderBar` (CSD,

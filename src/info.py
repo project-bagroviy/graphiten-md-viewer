@@ -24,15 +24,15 @@ FONT_SANS_SCSS = (
 FONT_MONO_SCSS = (
     'ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas, monospace'
 )
-BASE_FONT_PX = 16
-LINE_HEIGHT = 1.45
+BASE_FONT_PX = 17
+LINE_HEIGHT = 1.4
 HEADING_WEIGHT = 600
 
 MARGIN_X = 24
 MARGIN_Y = 18
 
 # Midnight palette (Graphiten 1.0.0).
-COLOR_BG = "#050608"
+COLOR_BG = "#0d1117"  # GitHub dark canvas (midnight #050608 read as too black)
 COLOR_HEADER = "#414448"  # midnight #12151a lightened 20% toward white
 COLOR_ICON = "#ffffff"
 COLOR_FG = "#dce1e7"

@@ -26,17 +26,18 @@ import info
 import mdparse
 from mdparse import escape_markup, heading_scale, inline_markup
 
-PARAGRAPH_MARGIN = 6
-HEADING_MARGIN_TOP = 14
-HEADING_MARGIN_BOTTOM = 5
-LIST_MARGIN = 4
+PARAGRAPH_MARGIN = 0
+PARAGRAPH_BOTTOM = 8
+HEADING_MARGIN_TOP = 12
+HEADING_MARGIN_BOTTOM = 4
+LIST_MARGIN = 0
 LIST_INDENT = 22
 RULE_TEXT = "─" * 72
 QUOTE_BAR = "▎"
 QUOTE_PREFIX = QUOTE_BAR + " "
 LIST_BULLET = "• "
-CODE_BG = "#12151a"
-TABLE_BG = "#0d1015"
+CODE_BG = "#161b22"
+TABLE_BG = "#161b22"
 TABLE_MAX_WIDTH = 88  # chars: keep rows inside a ~920 px window without wrapping
 FONT_FAMILIES = {
     "sans": "'Noto Sans', 'DejaVu Sans', sans-serif",
@@ -44,7 +45,7 @@ FONT_FAMILIES = {
 }
 
 STYLES = {
-    "md-plain": {"family": "sans", "size": 1.0, "top": PARAGRAPH_MARGIN, "bottom": PARAGRAPH_MARGIN},
+    "md-plain": {"family": "sans", "size": 1.0, "top": PARAGRAPH_MARGIN, "bottom": PARAGRAPH_BOTTOM},
     "md-h1": {"family": "sans", "size": heading_scale(1), "weight": info.HEADING_WEIGHT,
               "top": HEADING_MARGIN_TOP, "bottom": HEADING_MARGIN_BOTTOM},
     "md-h2": {"family": "sans", "size": heading_scale(2), "weight": info.HEADING_WEIGHT,
@@ -65,6 +66,8 @@ STYLES = {
                 "top": LIST_MARGIN, "bottom": LIST_MARGIN},
     "md-code-lang": {"family": "mono", "size": 0.75, "foreground": "#8b949e",
                      "left": 16, "indent": 0, "top": 8, "bottom": 2},
+    "md-code-edge": {"family": "mono", "size": 0.85, "foreground": "#30363d",
+                     "left": 16, "indent": 0, "top": 2, "bottom": 2},
     "md-code-block": {"family": "mono", "size": 0.875,
                       "left": 16, "indent": 0,
                       "top": 8, "bottom": 8,
@@ -74,7 +77,7 @@ STYLES = {
                  "top": 3, "bottom": 3,
                  "background": TABLE_BG},
     "md-rule": {"family": "sans", "size": 0.85,
-                "top": PARAGRAPH_MARGIN, "bottom": PARAGRAPH_MARGIN},
+                "top": 8, "bottom": 8},
     "md-link": {"underline": Pango.Underline.SINGLE},
 }
 
@@ -301,10 +304,13 @@ def render_block(document, block):
         _render_table(document, block)
     elif kind == "code":
         lang = (block.get("lang") or "").strip()
-        if lang:
-            document.add_line("md-code-lang", escape_markup(lang))
+        label = escape_markup(lang) if lang else ""
+        width = 72
+        top = "─" * 3 + (" " + label + " " if label else "") + "─" * max(0, width - (5 + len(lang)))
+        document.add_line("md-code-edge", top)
         for line in (block["text"] or " ").split("\n"):
             document.add_line("md-code-block", escape_markup(line) if line else " ")
+        document.add_line("md-code-edge", "─" * 72)
     elif kind == "rule":
         document.add_line("md-rule", escape_markup(RULE_TEXT))
     elif kind == "heading":
@@ -480,9 +486,12 @@ def render(blocks, font_px=info.BASE_FONT_PX):
     """Render parsed blocks into one MarkupDocument for ``font_px``."""
     document = MarkupDocument()
     document.font_px = font_px
+    previous = None
     for block in blocks:
+        if previous == "code" and block.get("kind") == "code":
+            document.add_blank()
         render_block(document, block)
-        document.add_blank()
+        previous = block.get("kind")
     document.trim()
     return document
 

@@ -62,8 +62,9 @@ def main():
     check("3e подписи шагов",
           [M.zoom_label(i) for i in range(len(info.ZOOM_STEPS))] == ["88%", "100%", "112%", "125%", "150%"],
           str([M.zoom_label(i) for i in range(len(info.ZOOM_STEPS))]))
-    check("3f px для 100% = 16", M.font_px_for(info.ZOOM_DEFAULT_INDEX) == 16.0)
-    check("3g px для 150% = 24", M.font_px_for(4) == 24.0, str(M.font_px_for(4)))
+    base = float(info.BASE_FONT_PX)
+    check("3f px для 100% = BASE", M.font_px_for(info.ZOOM_DEFAULT_INDEX) == base)
+    check("3g px для 150% = BASE*1.5", M.font_px_for(4) == base * 1.5, str(M.font_px_for(4)))
     check("3h индекс зажимается снизу и сверху",
           M.zoom_index(-5) == 0 and M.zoom_index(99) == len(info.ZOOM_STEPS) - 1)
 
@@ -89,8 +90,8 @@ def main():
           and "DejaVu Sans Mono" in mdrender.FONT_FAMILIES["mono"]
           and "monospace" in mdrender.FONT_FAMILIES["mono"],
           style.FONT_MONO[:40] + " | " + mdrender.FONT_FAMILIES["mono"])
-    check("3o базовый 16px в теге",
-          mdrender.STYLES["md-plain"]["size"] * info.BASE_FONT_PX == 16.0
+    check("3o базовый px в теге",
+          mdrender.STYLES["md-plain"]["size"] * info.BASE_FONT_PX == float(info.BASE_FONT_PX)
           and mdrender.tag_properties(mdrender.STYLES["md-plain"], 16.0).get("scale") is None,
           f"{mdrender.STYLES['md-plain']['size'] * info.BASE_FONT_PX}")
     check("3o2 кнопка масштаба содержит chrome_px в CSS",
