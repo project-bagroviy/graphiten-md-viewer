@@ -267,13 +267,15 @@ def main():
     check("3ao3 _update_window_shape снимает класс вне fullscreen",
           style.CLASS_FULLSCREEN not in fake2.classes, str(fake2.classes))
     css = style.zoom_css(app.zoom_index)
+    win = "window.csd.md-viewer-window"
     check("3ao4 CSS: maximized/tiled/fullscreen => radius 0, tiled-края => 0",
-          "window.csd.maximized" in css and "window.is-fullscreen" in css
-          and "window.csd.tiled-left" in css and "window.csd.tiled-right" in css
+          f"{win}.maximized" in css and f"{win}.is-fullscreen" in css
+          and f"{win}.tiled-left" in css and f"{win}.tiled-right" in css
           and "border-radius: 0;" in css)
-    check("3ao5 селекторы шапки — потомковые (не '>' от окна: Adw прячет toolbarview)",
+    check("3ao5 селекторы шапки — потомковые и привязаны к окну (попавер не задевается)",
           "window.csd > toolbarview" not in css
-          and "window.csd.maximized toolbarview" in css)
+          and f"{win}.maximized toolbarview" in css
+          and "window.csd {" not in css and "window.csd.background" not in css)
     check("3aq в шапке нет лишних виджетов-меню",
           not any(isinstance(w, Gtk.MenuButton) for w in walk(app.header, [])))
     window.close()
