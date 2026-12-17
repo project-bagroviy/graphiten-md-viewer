@@ -33,7 +33,7 @@ MARGIN_Y = 18
 
 # Midnight palette (Graphiten 1.0.0).
 COLOR_BG = "#13161b"  # window background, 20% darker than #181c22
-COLOR_HEADER = "#414448"  # midnight #12151a lightened 20% toward white
+COLOR_HEADER = "#4a4e53"  # midnight #12151a lightened ~24% toward white
 COLOR_ICON = "#ffffff"
 COLOR_BORDER = "#8b949e"  # gray border of the zoom popover
 COLOR_FG = "#dce1e7"
@@ -42,3 +42,7 @@ COLOR_SELECTION_FG = "#dce1e7"
 COLOR_ACCENT = "rgba(53, 132, 228, 0.26)"
 COLOR_CODE_EDGE = "#cc9463"  # orange accent muted 30% with gray (softer for the eyes)
 COLOR_HOVER = "rgba(53, 132, 228, 0.12)"
+COLOR_BADGE = "#e6a973"  # brighter badge accent for labels
+COLOR_BAR = "#e6a973"    # progress bar fill
+COLOR_BAR_TRACK = "#2c323a"  # progress bar empty track
+COLOR_QUOTE_BAR = "#cc9463"  # blockquote left bar

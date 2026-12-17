@@ -81,14 +81,28 @@ def main():
         check("4f markdown отрендерен: заголовок без «#»", "Привет" in text and "# Привет" not in text,
               text[:60])
         check("4g inline-разметка: жирный/курсив сняты", "жирный" in text and "**" not in text)
-        check("4h ссылка: виден адрес, подчёркнут", "https://example.com" in text
-              and app.document.links_at(app.document.text.find("https://example.com")) == ["https://example.com"])
-        offset = app.document.text.find("https://example.com")
+        check("4h ссылка: видна подпись, адрес в span (tooltip/клик)",
+              "ссылка" in text and "https://example.com" not in text
+              and app.document.links_at(app.document.text.find("ссылка")) == ["https://example.com"])
+        offset = app.document.text.find("ссылка")
         buffer = app.view.get_buffer()
         tags = {tag.props.name for tag in buffer.get_iter_at_offset(offset).get_tags()}
         check("4i тег md-link на ссылке", "md-link" in tags, str(tags))
         check("4j после открытия курсор в начале",
               buffer.get_iter_at_mark(buffer.get_insert()).get_offset() == 0)
+
+        wpath = os.path.join(work, "виджет.md")
+        with open(wpath, "w", encoding="utf-8") as handle:
+            handle.write("--- widget ---\ntype: quote\ntext: «[открой](https://example.com)»\n---\n")
+        app.load_path(wpath)
+        pump(20)
+        wtext = buffer_text(app.view)
+        check("4j1 файл с виджетом-ссылкой: буфер не пуст, ссылка кликабельна",
+              "открой" in wtext and "ЦИТАТА" in wtext
+              and app.document.links_at(wtext.index("открой")) == ["https://example.com"]
+              and "<a " not in wtext, repr(wtext[:60]))
+        app.load_path(sample)
+        pump(20)
 
         missing = os.path.join(work, "нет-такого.md")
         ok = app.load_path(missing)

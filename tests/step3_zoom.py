@@ -24,6 +24,7 @@ from gi.repository import Adw, Gdk, GLib, Gtk  # noqa: E402
 
 import info  # noqa: E402
 import main as M  # noqa: E402
+import mdparse  # noqa: E402
 import mdrender  # noqa: E402
 import style  # noqa: E402
 
@@ -77,13 +78,15 @@ def main():
           and info.COLOR_SELECTION_FG in css)
     check("3l CSS содержит акцент и hover",
           info.COLOR_ACCENT in css and info.COLOR_HOVER in css)
-    check("3l0 линии-рамки кода — оранжевый акцент, фон окна #191d23",
+    check("3l0 акцент кода: яркий бейдж языка на карточке, фон окна #13161b",
           info.COLOR_CODE_EDGE == "#cc9463" and info.COLOR_BG == "#13161b"
-          and info.COLOR_CODE_EDGE in mdrender.STYLES["md-code-edge"]["foreground"],
-          f"edge={info.COLOR_CODE_EDGE} bg={info.COLOR_BG}")
-    check("3l1 шапка светлее midnight-базы на 20% (#414448) и кнопки белые",
-          info.COLOR_HEADER == "#414448" and info.COLOR_ICON == "#ffffff"
-          and f"color: {info.COLOR_ICON}" in css,
+          and info.COLOR_BADGE in mdrender.STYLES["md-code-badge"]["foreground"]
+          and mdrender.STYLES["md-code-badge"].get("background") == mdrender.CODE_BG,
+          f"badge={mdrender.STYLES['md-code-badge']['foreground']}")
+    check("3l1 шапка светлее midnight-базы (#4a4e53), кнопки белые, нижняя граница",
+          info.COLOR_HEADER == "#4a4e53" and info.COLOR_ICON == "#ffffff"
+          and f"color: {info.COLOR_ICON}" in css
+          and "inset 0 -1px 0 #000000" in css,
           f"header={info.COLOR_HEADER} icon={info.COLOR_ICON}")
     check("3m CSS объявляет sans-стек GitHub",
           "-apple-system" in css and "BlinkMacSystemFont" in css
@@ -169,7 +172,7 @@ def main():
               app.zoom_button_label.get_label() == label, app.zoom_button_label.get_label())
         check(f"3z шаг {expected_index}: font_px и теги",
               abs(document.font_px - expected_px) < 1e-6
-              and h1 is not None and abs(h1.props.scale - 2.0) < 1e-6
+              and h1 is not None and abs(h1.props.scale - mdparse.HEADING_SCALES[1]) < 1e-6
               and h1.props.weight == 600,
               f"font_px={document.font_px} scale={h1.props.scale if h1 else None}")
         css = style.zoom_css(expected_index)

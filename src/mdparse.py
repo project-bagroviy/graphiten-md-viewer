@@ -22,6 +22,17 @@ BULLET_RE = re.compile(r"^([ \t]*)([-*+])(?:[ \t]+(.*))?$")
 ORDERED_RE = re.compile(r"^([ \t]*)(\d{1,9})[.)](?:[ \t]+(.*))?$")
 QUOTE_RE = re.compile(r"^ {0,3}>[ \t]?(.*)$")
 SETEXT_RE = re.compile(r"^ {0,3}(=+|-+)[ \t]*$")
+MARKER_RE = re.compile(r"^ {0,3}---[ \t]+([A-Za-z0-9_-]+)[ \t]+---[ \t]*$")
+WIDGET_LABEL = {
+    "callout": "Врезка",
+    "progress": "Отметь, что понял",
+    "check": "Проверь сам",
+    "choice": "Выбери ответ",
+    "spoiler": "Спроси себя",
+    "task": "Сделай сам",
+}
+WIDGET_FALLBACK_LINE = "widget: unknown type"
+WIDGET_FIELDS = ("type", "title", "text", "q", "answer", "items", "tick", "todo")
 
 # Stashed inline fragments use private-use markers so later passes skip them.
 PLACEHOLDER_OPEN = "\ue000"
@@ -47,7 +58,7 @@ LINK_OPEN = '<a href="'
 LINK_MIDDLE = '">'
 LINK_CLOSE = "</a>"
 
-HEADING_SCALES = {1: 2.0, 2: 1.5, 3: 1.25, 4: 1.0, 5: 0.875, 6: 0.85}
+HEADING_SCALES = {1: 2.1, 2: 1.55, 3: 1.22, 4: 1.05, 5: 0.95, 6: 0.9}
 
 
 def heading_scale(level):
@@ -198,6 +209,12 @@ def parse(source):
             index += 1
             continue
 
+        widget_start = widget_block(lines, index)
+        if widget_start is not None:
+            block, index = widget_start
+            blocks.append(block)
+            continue
+
         fence = FENCE_RE.match(line)
         if fence and not (fence.group(1)[0] == "`" and "`" in fence.group(2)):
             marker = fence.group(1)[0]
@@ -325,6 +342,85 @@ def parse(source):
     return blocks
 
 
+def _widget_end(lines, index, fenced):
+    """Body lines of a widget at ``index`` and the next line to parse.
+
+    A fenced ```widget block ends at the closing fence; a bare ``--- widget ---``
+    block ends at the next marker line, at an ATX heading, or at a blank line.
+    Returns (body, next_index) or (None, index) when no body follows.
+    """
+    body = []
+    cursor = index + 1
+    while cursor < len(lines):
+        line = lines[cursor]
+        if fenced:
+            stripped = line.strip()
+            if len(stripped) >= 3 and stripped == "`" * len(stripped):
+                return (body, cursor + 1) if body else (None, index)
+        elif line.strip() == "---" and body:
+            # A closing ``---`` may be preceded by blank lines.
+            return body, cursor + 1
+        elif not line.strip():
+            # Blank lines end a bare widget unless a closing ``---`` follows.
+            ahead = cursor
+            while ahead < len(lines) and not lines[ahead].strip():
+                ahead += 1
+            if ahead < len(lines) and lines[ahead].strip() == "---" and body:
+                return body, ahead + 1
+            break
+        elif MARKER_RE.match(line) or ATX_RE.match(line):
+            break
+        body.append(line)
+        cursor += 1
+    if not body:
+        return None, index
+    return body, cursor
+
+
+def _widget_fields(body):
+    """``key: value`` pairs of a widget body; unknown keys are dropped."""
+    fields = {}
+    for line in body:
+        name, sep, value = line.partition(":")
+        name = name.strip()
+        if sep and name in WIDGET_FIELDS and value.strip():
+            fields.setdefault(name, value.strip())
+    return fields
+
+
+def widget_block(lines, index):
+    """Read a widget at ``index``; return (block, next_index) or None.
+
+    Recognised spellings: a fenced ```widget ... ``` block and a bare
+    ``--- widget ---`` block closed by another marker line or a blank line.
+    The marker lines, ``type:`` and every other YAML key are consumed here and
+    never reach the document text; the renderer only gets the interpreted
+    fields.
+    """
+    line = lines[index]
+    fence = FENCE_RE.match(line)
+    if fence and fence.group(1) == "```" and fence.group(2).strip() == "widget":
+        fenced = True
+    else:
+        marker = MARKER_RE.match(line)
+        if not marker or marker.group(1).lower() != "widget":
+            return None
+        fenced = False
+    body, following = _widget_end(lines, index, fenced)
+    if body is None:
+        if not fenced:
+            # An empty ``--- widget ---`` block is still a widget: never let
+            # its markers fall through into the document text.
+            body, following = [], index + 1
+            if following < len(lines) and lines[following].strip() == "---":
+                following += 1
+        else:
+            return None
+    fields = _widget_fields(body)
+    return {"kind": "widget", "type": fields.get("type", "").lower(),
+            "fields": fields}, following
+
+
 def trim_url(url):
     """Drop sentence punctuation that Markdown leaves outside bare URLs."""
     while url and url[-1] in ".,;:!?'\"":
@@ -388,8 +484,9 @@ def inline_markup(text, with_links=True):
         if label == target:
             return stash("link", label)
         # The label is inline Markdown of its own (`[**b**](url)` -> bold label).
+        # The visible text is the label; the URL rides in href (tooltip + click).
         label_markup = inline_markup(restore(label), with_links=False)
-        return stash("label", label_markup) + stash("esc", " ") + stash("link", target)
+        return stash("labeled", (label_markup, target))
 
     plain = LINK_RE.sub(link_repl, plain)
     plain = BARE_URL_RE.sub(lambda m: stash("link", trim_url(m.group(1))), plain)
@@ -427,8 +524,13 @@ def inline_markup(text, with_links=True):
                         out.append(escape_markup(payload))
                 elif kind == "esc":
                     out.append(escape_markup(payload))
-                elif kind == "label":
-                    out.append(payload)
+                elif kind == "labeled":
+                    label_markup, target = payload
+                    if with_links:
+                        out.append(f"{LINK_OPEN}{escape_attr(target)}{LINK_MIDDLE}"
+                                   f"{label_markup}{LINK_CLOSE}")
+                    else:
+                        out.append(label_markup)
                 else:
                     out.append(render(payload))  # nested placeholders in text
             pos = match.end()

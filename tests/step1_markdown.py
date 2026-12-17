@@ -103,9 +103,8 @@ def main():
           "&lt;script&gt;" in mdparse.inline_markup("<script>alert(1)</script>"))
 
     link = mdparse.inline_markup("[подпись](https://example.com/a?x=1&y=2)")
-    check("1j подпись ссылки: текст ссылки вместо подписи (как на GitHub)",
-          'href="https://example.com/a?x=1&amp;y=2"' in link
-          and link.endswith(">https://example.com/a?x=1&amp;y=2</a>"), link)
+    check("1j подпись ссылки: видна подпись, адрес — в href (как на GitHub)",
+          link == '<a href="https://example.com/a?x=1&amp;y=2">подпись</a>', link)
 
     doc = mdrender.render_markdown(SAMPLE)
     tags = {tag for tag, _indent in doc.line_tags}
@@ -117,7 +116,7 @@ def main():
     check("1l разметка валидна для Pango", error is None, error or "")
     check("1m текст документа без разметки",
           not ("<a " in doc.text or "<b>" in doc.text)
-          and "Заголовок" in doc.text and "https://example.com" in doc.text)
+          and "Заголовок" in doc.text and "ссылкой" in doc.text)
     check("1n код экранирован", "&lt;tag&gt; &amp; \"q\"" in markup)
 
     buf = Gtk.TextBuffer()
@@ -139,8 +138,8 @@ def main():
             break
     else:
         check("1p теги строк применены ко всем строкам", True)
-    link_offset = doc.text.index("https://example.com")
-    check("1q ссылка подчёркнута и кликабельна",
+    link_offset = doc.text.index("ссылкой")
+    check("1q ссылка подчёркнута и кликабельна (по подписи)",
           "md-link" in {t.props.name for t in buf.get_iter_at_offset(link_offset).get_tags()}
           and doc.links_at(link_offset) == ["https://example.com"],
           str(doc.links_at(link_offset)))
@@ -148,9 +147,15 @@ def main():
 
     font_tags = [t for t in [buf.get_tag_table().lookup(n) for n in mdrender.STYLES] if t is not None]
     h1 = buf.get_tag_table().lookup("md-h1")
-    check("1r заголовок H1: масштаб 2.0 и вес 600",
-          abs(h1.props.scale - 2.0) < 1e-6 and h1.props.weight == 600,
+    check("1r заголовок H1: масштаб из HEADING_SCALES, вес 600",
+          abs(h1.props.scale - mdparse.HEADING_SCALES[1]) < 1e-6
+          and h1.props.weight == 600,
           f"scale={h1.props.scale} weight={h1.props.weight}")
+    h2 = buf.get_tag_table().lookup("md-h2")
+    h3 = buf.get_tag_table().lookup("md-h3")
+    check("1r2 иерархия заголовков: H1 > H2 > H3 по размеру",
+          h1.props.scale > h2.props.scale > h3.props.scale > 1.0,
+          f"h1={h1.props.scale} h2={h2.props.scale} h3={h3.props.scale}")
     check("1s теги блоков созданы", len(font_tags) == len(mdrender.STYLES))
     check("1t шрифт sans объявлен с GitHub-стеком",
           "Noto Sans" in h1.props.family and "sans-serif" in h1.props.family, h1.props.family)
@@ -256,6 +261,145 @@ def main():
     check("1w6 длинная таблица с кодом: pango valid", pango_valid(long_cell.markup) is None)
     rx = mdrender.render_markdown("`\\d+\\.\\d+`\n")
     check("1w7 regex в коде сохраняет обратный слэш", rx.text == "\\d+\\.\\d+", repr(rx.text))
+
+    # --- widget blocks: YAML keys never reach the document --------------------
+    widget_src = (
+        "--- widget ---\n"
+        "type: quote\n"
+        "text: «**Умный** текст»\n"
+        "---\n\n"
+        "--- widget ---\n"
+        "type: progress\n"
+        "items: типы | if и сравнения | цикл for\n"
+        "tick: 1\n"
+        "---\n\n"
+        "--- widget ---\n"
+        "type: check\n"
+        "q: Какой тип у 3.5?\n"
+        "answer: [\"float\", \"int\", \"str\"]\n"
+        "---\n\n"
+        "--- widget ---\n"
+        "type: task\n"
+        "todo: 1. Запусти. 2. Сверь.\n"
+        "---\n\n"
+        "--- widget ---\n"
+        "type: spoiler\n"
+        "text: Что выведет?\n"
+        "answer: B — 80 >= 90 ложно\n"
+        "---\n"
+    )
+    wdoc = mdrender.render_markdown(widget_src)
+    check("1w8 виджет: служебные ключи не попадают в текст",
+          "type:" not in wdoc.text and "tick:" not in wdoc.text
+          and "widget" not in wdoc.text and "answer:" not in wdoc.text,
+          repr(wdoc.text[:120]))
+    check("1w9 виджет quote: текст цитаты с инлайном (<b>)",
+          "«<b>Умный</b> текст»" in wdoc.markup and "ЦИТАТА" in wdoc.text)
+    check("1w10 виджет progress: чеклист и сегментная шкала по tick",
+          "▢ типы" in wdoc.text and "▢ if и сравнения" in wdoc.text
+          and "■ □ □   1/3" in wdoc.text, repr(wdoc.text))
+    check("1w11 виджет check: вопрос и варианты без JSON-скобок",
+          "Какой тип у 3.5?" in wdoc.text and "○ float" in wdoc.text
+          and "○ str" in wdoc.text and "[" not in wdoc.text, repr(wdoc.text))
+    check("1w12 виджет task: шаги todo разбиты на пункты",
+          "▢ 1. Запусти." in wdoc.text and "▢ 2. Сверь." in wdoc.text)
+    check("1w13 виджет spoiler: вопрос + ответ под стрелкой",
+          "Что выведет?" in wdoc.text and "↳ B — 80 &gt;= 90 ложно" in wdoc.markup)
+    check("1w14 виджет-разметка валидна для Pango", pango_valid(wdoc.markup) is None)
+    wtags = [t for t, _ in wdoc.line_tags]
+    check("1w15 виджет помечен md-widget* тегами, без md-quote",
+          all(t.startswith("md-widget") for t in wtags), str(sorted(set(wtags))))
+
+    badw = mdrender.render_markdown("--- widget ---\ntype: unknown\nfoo: bar\n---\n\nafter\n")
+    check("1w16 неизвестный виджет: заглушка без YAML, текст после него цел",
+          "type:" not in badw.text and "foo:" not in badw.text
+          and badw.text.endswith("after") and mdrender.WIDGET_FALLBACK_LINE in badw.text,
+          repr(badw.text))
+    fencedw = mdrender.render_markdown("```widget\ntype: quote\ntext: «Привет»\n```\n")
+    check("1w17 виджет в ```widget-блоке тоже интерпретируется",
+          "«Привет»" in fencedw.text and "```" not in fencedw.text
+          and "type:" not in fencedw.text, repr(fencedw.text))
+
+    edgew = mdrender.render_markdown(
+        "--- widget ---\ntype: quote\ntext: hi\n\n---\n\nafter\n")
+    check("1w17b виджет: пустые строки перед закрывающим --- не ломают блок",
+          edgew.text == " ЦИТАТА \nhi\nafter", repr(edgew.text))
+    emptyw = mdrender.render_markdown("--- widget ---\n---\n\nafter\n")
+    check("1w17c пустой виджет: маркеры не утекают в текст",
+          "--- widget ---" not in emptyw.text and emptyw.text.endswith("after"),
+          repr(emptyw.text))
+
+    # --- regressions from the design pass critic ------------------------------
+    wlink = mdrender.render_markdown(
+        "--- widget ---\ntype: quote\ntext: «[ссылка](https://e.com)»\n---\n")
+    check("1w26 ссылка внутри виджета: подпись, клик, нет <a> в тексте",
+          "ссылка" in wlink.text and "<a " not in wlink.text
+          and wlink.links_at(wlink.text.index("ссылка")) == ["https://e.com"]
+          and "<u>ссылка</u>" in wlink.markup, repr(wlink.text))
+    wq = mdrender.render_markdown("--- widget ---\ntype: check\nq: [q](https://e.com)\nanswer: [\"a\"]\n---\n")
+    check("1w27 ссылка в вопросе виджета: кликабельна и pango-валидна",
+          pango_valid(wq.markup) is None and wq.links_at(wq.text.index("q")) == ["https://e.com"])
+    cow = mdrender.render_markdown("--- widget ---\ntype: callout\ntitle: Предупреждение\ntext: Не забудь.\n---\n")
+    check("1w28 callout: врезка с заголовком и текстом, без YAML",
+          "ВРЕЗКА" in cow.text and "Предупреждение" in cow.text and "Не забудь." in cow.text
+          and "type:" not in cow.text, repr(cow.text))
+    both = mdrender.render_markdown(
+        "--- widget ---\ntype: callout\nq: Q-заголовок\ntitle: T-заголовок\n"
+        "answer: A-текст\ntext: X-текст\n---\n")
+    check("1w28b callout с обоими ключами: q:/answer: важнее title:/text:, дублей нет",
+          both.text == " ВРЕЗКА \nQ-заголовок\nA-текст", repr(both.text))
+    wtodo = mdrender.render_markdown("--- widget ---\ntype: task\ntodo: 1. a | 2. b | 3. c\n---\n")
+    check("1w29 todo с разделителем |: три пункта без висячего |",
+          wtodo.text.count("▢") == 3 and "|" not in wtodo.text, repr(wtodo.text))
+    wans = mdrender.render_markdown("--- widget ---\ntype: spoiler\ntext: q?\nanswer: \"B — 90\"\n---\n")
+    check("1w30 скалярный ответ в кавычках: кавычки сняты",
+          "↳ B — 90" in wans.text and '"' not in wans.text, repr(wans.text))
+    weps = mdrender.render_markdown("--- widget ---\ntype: progress\nitems: a | b\ntick: 0\n---\n")
+    check("1w31 progress tick=0: пустая сегментная шкала 0/2", "□ □   0/2" in weps.text, repr(weps.text))
+
+    # --- heading hierarchy ----------------------------------------------------
+    hdoc = mdrender.render_markdown("# H1\n\n## H2\n\n### H3\n")
+    h1t = hdoc.line_tags[0][0]
+    h2t = hdoc.line_tags[1][0]
+    h3t = hdoc.line_tags[2][0]
+    check("1w18 заголовки: отдельные теги H1/H2/H3",
+          [h1t, h2t, h3t] == ["md-h1", "md-h2", "md-h3"]
+          and mdparse.HEADING_SCALES[1] > mdparse.HEADING_SCALES[2] > mdparse.HEADING_SCALES[3],
+          f"{mdparse.HEADING_SCALES}")
+
+    # --- code language badge --------------------------------------------------
+    cdoc = mdrender.render_markdown("```python\nx = 1\n```\n")
+    check("1w19 код: язык — бейдж (не линия), карточка без обрезанной рамки",
+          [t for t, _ in cdoc.line_tags] == ["md-code-badge", "md-code-block"]
+          and cdoc.line_plain[0].strip() == "python"
+          and not any(set(p) <= {"─"} for p in cdoc.line_plain),
+          str(cdoc.line_plain))
+    nolang = mdrender.render_markdown("```\nx = 1\n```\n")
+    check("1w19b код: бейдж на фоне карточки, отдельной линии-рамки нет",
+          "md-code-edge" not in mdrender.STYLES
+          and mdrender.STYLES["md-code-badge"].get("background") == mdrender.CODE_BG)
+    check("1w20 код без языка: без пустого бейджа",
+          [t for t, _ in nolang.line_tags] == ["md-code-block"],
+          str([t for t, _ in nolang.line_tags]))
+
+    # --- blockquote: inline markdown and panel background ---------------------
+    qdoc = mdrender.render_markdown("> **жирный** и `код` и [ссылка](https://e.com)\n")
+    check("1w21 цитата: инлайн-разметка сохранена",
+          "<b>жирный</b>" in qdoc.markup and 'font_family="monospace"' in qdoc.markup
+          and "<u>ссылка</u>" in qdoc.markup, qdoc.markup)
+    qoff = qdoc.text.index("ссылка")
+    check("1w22 цитата: ссылка кликабельна", qdoc.links_at(qoff) == ["https://e.com"])
+    check("1w23 цитата: собственный фон-панель",
+          "background" in mdrender.STYLES["md-quote"])
+
+    # --- link labels ----------------------------------------------------------
+    ll = mdrender.render_markdown("[подпись](https://e.com/x) и <https://bare.example/y>\n")
+    check("1w24 ссылки: подпись видна, голый URL остаётся URL",
+          "подпись" in ll.text and "https://bare.example/y" in ll.text
+          and "https://e.com/x" not in ll.text,
+          repr(ll.text))
+    check("1w25 ссылка-подпись кликабельна по подписи",
+          ll.links_at(ll.text.index("подпись")) == ["https://e.com/x"])
 
     failure = [name for name, ok, _ in RESULTS if not ok]
     print(f"ИТОГО: {len(RESULTS) - len(failure)}/{len(RESULTS)} PASS")

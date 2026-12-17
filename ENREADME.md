@@ -14,10 +14,21 @@
   blockquotes (`>`), fenced and indented code, tables, thematic breaks; inline
   `**bold**`, `*italic*`, `***bold italic***`, `` `code` ``, `~~strike~~`,
   `[text](url)` links and bare `https://…` URLs.
-  **Code in a frame**: card `#1a1e23` with muted-orange top/bottom border lines and a
-  language label, 16 px indent; **tables** are a monospace grid with column
-  alignment (`:--:`/`--:`/`--`) and a dark background; text 16 px,
-  `line-height` ~1.45, page margins 24/18 px.
+  **Code in a frame**: card `#1a1e23` with a compact language badge above it
+  (bright monospace accent `#e6a973`, no rules or lines), 16 px indent;
+  **tables** are a monospace grid with column alignment (`:--:`/`--:`/`--`) and a
+  dark background; **blockquotes** get a vertical `▌` bar in `#cc9463`, 18 px indent,
+  their own panel background and full inline markup; text 17 px, `line-height` ~1.4,
+  page margins 24/18 px.
+- **Headings** have a clear hierarchy: H1 `×2.1`, H2 `×1.55`, H3 `×1.22`
+  (weight 600), 18/6 px spacing — you can see where a new section starts while scrolling.
+- **Lesson widgets.** Blocks `--- widget ---` (and ```` ```widget ````) are an internal
+  YAML format: the viewer **interprets** them as UI and never shows `--- widget ---`,
+  `type:` or `tick:`. Types: `quote` → a quote panel, `progress` → `▢` checklist + `■ □`
+  segment bar and `2/4` counter from `tick`, `check`/`choice` → question and `○` options,
+  `task` → `▢` steps,
+  `spoiler` → question and answer under `↳`, `callout` → a "Врезка" panel with a
+  title and body. Unknown type → quiet stub, its text (`q:`/`text:`) stays visible.
 - **Zoom.** One button in the header (`100%`) opens a dropdown list of
   percentages: 88 / 100 / 112 / 125 / 150 %.
   Shortcuts: `Ctrl++`, `Ctrl+−`, `Ctrl+0`.
@@ -25,7 +36,7 @@
   `-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif`;
   code stack: `ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas, monospace`.
   Base 17 px, line-height ~1.4, headings weight 600.
-- **Graphiten Midnight colours.** Window `#13161b` (GitHub dark, затемнён), header `#414448` (midnight `#12151a` lightened 20%), text
+- **Graphiten Midnight colours.** Window `#13161b` (GitHub dark, затемнён), header `#4a4e53` (midnight `#12151a` lightened 24%, thin bottom border), text
   `#dce1e7`, selection `#1e3a5f`, accent `rgba(53,132,228,0.26)`, hover
   `rgba(53,132,228,0.12)`. Scheme `Adw.ColorScheme.FORCE_DARK`.
 - **Stock thin window.** `Adw.ApplicationWindow` + `Adw.HeaderBar` (CSD,
@@ -33,7 +44,8 @@
   window controls — as in stock Graphiten. Window corners are rounded (12 px)
   and square up without gaps when maximized or tiled. `F11` toggles
   fullscreen. Window title is the file name; the path is in the tooltip.
-- **Links** open in the system browser (`http://`, `https://`, `mailto:`).
+- **Links** show the `[text](url)` label (the address is in the tooltip) and open
+  in the system browser (`http://`, `https://`, `mailto:`); a bare URL stays visible text.
 - **No network, accounts, telemetry or settings.** Nothing is written to
   `~/.local/share` or `~/.config`. One environment variable is honoured:
   `GRAPHITEN_MD_UNIQUE=0` (allow several windows).
@@ -101,9 +113,9 @@ display.
 
 ## Known limitations
 
-- Links are shown as their URL (`<u>url</u>`): `Gtk.TextView` has no `<a>` tag,
-  and a click opens the URL stored in `MarkupDocument.line_links`.
-- Inline formatting inside blockquotes is limited (quotes are line text with a bar).
+- Widgets are static: `progress`/`task` render a visual checklist and bar from `tick`,
+  `check`/`choice` show no selected answer, and clicking items does not toggle state
+  (the viewer never writes to the file).
 - Editing, search, printing, export and settings are intentionally absent.
 
 ## License

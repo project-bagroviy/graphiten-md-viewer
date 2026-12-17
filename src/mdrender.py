@@ -24,19 +24,22 @@ import re
 
 import info
 import mdparse
-from mdparse import escape_markup, heading_scale, inline_markup
+from mdparse import (WIDGET_FALLBACK_LINE, WIDGET_LABEL, escape_markup,
+                     heading_scale, inline_markup)
 
 PARAGRAPH_MARGIN = 0
 PARAGRAPH_BOTTOM = 8
-HEADING_MARGIN_TOP = 12
-HEADING_MARGIN_BOTTOM = 4
+HEADING_MARGIN_TOP = 18
+HEADING_MARGIN_BOTTOM = 6
 LIST_MARGIN = 0
 LIST_INDENT = 22
 RULE_TEXT = "─" * 72
-QUOTE_BAR = "▎"
+QUOTE_BAR = "▌"
 QUOTE_PREFIX = QUOTE_BAR + " "
 LIST_BULLET = "• "
+CHECK_BOX = "▢ "
 CODE_BG = "#1a1e23"  # code card, 20% darker than #21252c
+WIDGET_BG = "#171b21"  # widget panel, slightly darker than code
 TABLE_BG = "#1a1e23"
 TABLE_MAX_WIDTH = 88  # chars: keep rows inside a ~920 px window without wrapping
 FONT_FAMILIES = {
@@ -59,15 +62,15 @@ STYLES = {
     "md-h6": {"family": "sans", "size": heading_scale(6), "weight": info.HEADING_WEIGHT,
               "top": HEADING_MARGIN_TOP, "bottom": HEADING_MARGIN_BOTTOM},
     "md-quote": {"family": "sans", "size": 1.0,
-                 "left": 12, "indent": 0,
-                 "top": LIST_MARGIN, "bottom": LIST_MARGIN},
+                 "left": 18, "indent": 0,
+                 "top": LIST_MARGIN, "bottom": LIST_MARGIN,
+                 "background": WIDGET_BG},
     "md-list": {"family": "sans", "size": 1.0,
                 "left": 8, "indent": 0,
                 "top": LIST_MARGIN, "bottom": LIST_MARGIN},
-    "md-code-lang": {"family": "mono", "size": 0.75, "foreground": "#8b949e",
-                     "left": 16, "indent": 0, "top": 8, "bottom": 2},
-    "md-code-edge": {"family": "mono", "size": 0.85, "foreground": info.COLOR_CODE_EDGE,
-                     "left": 16, "indent": 0, "top": 2, "bottom": 2},
+    "md-code-badge": {"family": "mono", "size": 0.82, "foreground": info.COLOR_BADGE,
+                      "left": 16, "indent": 0, "top": 8, "bottom": 0,
+                      "background": CODE_BG},
     "md-code-block": {"family": "mono", "size": 0.875,
                       "left": 16, "indent": 0,
                       "top": 8, "bottom": 8,
@@ -78,6 +81,29 @@ STYLES = {
                  "background": TABLE_BG},
     "md-rule": {"family": "sans", "size": 0.85,
                 "top": 8, "bottom": 8},
+    "md-widget-head": {"family": "mono", "size": 0.82, "foreground": info.COLOR_BADGE,
+                       "left": 14, "indent": 0, "top": 10, "bottom": 2,
+                       "background": WIDGET_BG},
+    "md-widget": {"family": "sans", "size": 1.0,
+                  "left": 14, "indent": 0, "top": 0, "bottom": 0,
+                  "background": WIDGET_BG},
+    "md-widget-item": {"family": "sans", "size": 1.0,
+                       "left": 22, "indent": 0, "top": 0, "bottom": 2,
+                       "background": WIDGET_BG},
+    "md-widget-opt": {"family": "sans", "size": 1.0, "foreground": "#b6bec8",
+                      "left": 28, "indent": 0, "top": 0, "bottom": 0,
+                      "background": WIDGET_BG},
+    "md-widget-ans": {"family": "sans", "size": 0.95, "foreground": "#9fb6cc",
+                      "left": 22, "indent": 0, "top": 4, "bottom": 10,
+                      "background": WIDGET_BG},
+    "md-widget-bar": {"family": "sans", "size": 0.95, "foreground": info.COLOR_BAR_TRACK,
+                      "left": 22, "indent": 0, "top": 4, "bottom": 10,
+                      "background": WIDGET_BG},
+    "md-widget-bar-on": {"family": "sans", "size": 0.95, "foreground": info.COLOR_BAR,
+                         "background": WIDGET_BG},
+    "md-quote-bar": {"family": "sans", "size": 1.0, "weight": 700,
+                     "foreground": info.COLOR_QUOTE_BAR,
+                     "background": WIDGET_BG},
     "md-link": {"underline": Pango.Underline.SINGLE},
 }
 
@@ -204,17 +230,21 @@ class MarkupDocument:
         self.line_tags = []
         self.line_links = []
         self.line_plain = []
+        self.line_quote_bar = []
+        self.line_bar_spans = []
         self.font_px = info.BASE_FONT_PX
 
-    def _append(self, tag, markup, links, indent):
+    def _append(self, tag, markup, links, indent, quote_bar=False, bar_spans=()):
         plain = markup_to_plain(markup)
         self.lines.append(markup)
         self.line_plain.append(plain)
         self.line_tags.append((tag, indent))
         self.line_links.append(tuple(links))
+        self.line_quote_bar.append(quote_bar)
+        self.line_bar_spans.append(tuple(bar_spans))
 
-    def add_line(self, tag, markup, links=(), indent=None):
-        self._append(tag, markup, links, indent)
+    def add_line(self, tag, markup, links=(), indent=None, quote_bar=False, bar_spans=()):
+        self._append(tag, markup, links, indent, quote_bar, bar_spans)
 
     def add_blank(self):
         self._append("md-plain", "", (), None)
@@ -225,6 +255,8 @@ class MarkupDocument:
             self.line_plain.pop()
             self.line_tags.pop()
             self.line_links.pop()
+            self.line_quote_bar.pop()
+            self.line_bar_spans.pop()
 
     @property
     def markup(self):
@@ -260,6 +292,14 @@ class MarkupDocument:
             if length == 0:
                 end = buffer.get_iter_at_offset(min(offset + 1, buffer.get_char_count()))
             buffer.apply_tag(table.lookup(tag), begin, end)
+            if self.line_quote_bar[index] and length:
+                bar_len = len(markup_to_plain(QUOTE_BAR))
+                buffer.apply_tag(table.lookup("md-quote-bar"), begin,
+                                 buffer.get_iter_at_offset(offset + bar_len))
+            for start, finish in self.line_bar_spans[index]:
+                buffer.apply_tag(table.lookup("md-widget-bar-on"),
+                                 buffer.get_iter_at_offset(offset + start),
+                                 buffer.get_iter_at_offset(offset + finish))
             for start, finish, _url in self.line_links[index]:
                 buffer.apply_tag(
                     table.lookup("md-link"),
@@ -304,13 +344,13 @@ def render_block(document, block):
         _render_table(document, block)
     elif kind == "code":
         lang = (block.get("lang") or "").strip()
-        label = escape_markup(lang) if lang else ""
-        width = 72
-        top = "─" * 3 + (" " + label + " " if label else "") + "─" * max(0, width - (5 + len(lang)))
-        document.add_line("md-code-edge", top)
+        if lang:
+            # Compact badge on the card's top edge, no full-width rule.
+            document.add_line("md-code-badge", escape_markup(lang))
         for line in (block["text"] or " ").split("\n"):
             document.add_line("md-code-block", escape_markup(line) if line else " ")
-        document.add_line("md-code-edge", "─" * 72)
+    elif kind == "widget":
+        _render_widget(document, block)
     elif kind == "rule":
         document.add_line("md-rule", escape_markup(RULE_TEXT))
     elif kind == "heading":
@@ -326,12 +366,165 @@ def render_block(document, block):
 def _render_quote(document, block):
     for line in block["text"].split("\n"):
         if not line.strip():
-            document.add_line("md-quote", escape_markup(QUOTE_BAR))
+            document.add_line("md-quote", escape_markup(QUOTE_BAR), quote_bar=True)
             continue
         markup, spans = find_links(inline_markup(line.lstrip(), with_links=True))
         shift = len(QUOTE_PREFIX)
         shifted = [(start + shift, finish + shift, url) for start, finish, url in spans]
-        document.add_line("md-quote", f"{escape_markup(QUOTE_PREFIX)}{markup}", shifted)
+        document.add_line("md-quote", f"{escape_markup(QUOTE_PREFIX)}{markup}", shifted,
+                          quote_bar=True)
+
+
+def _split_top_level(text, separator):
+    """Split on ``separator`` outside double quotes (``["a, b", "c"]``)."""
+    parts = []
+    current = []
+    quoted = False
+    for char in text:
+        if char == '"':
+            quoted = not quoted
+        if char == separator and not quoted:
+            parts.append("".join(current))
+            current = []
+        else:
+            current.append(char)
+    parts.append("".join(current))
+    return parts
+
+
+def _widget_items(fields):
+    """``items`` / ``todo`` values split into checklist pieces.
+
+    ``items`` is separated by ``|``; ``todo`` by a ``N.`` step marker.
+    """
+    raw = (fields.get("items") or fields.get("todo") or "").strip()
+    pieces = []
+    for part in _split_top_level(raw, "|"):
+        if fields.get("items"):
+            pieces.append(part)
+        else:
+            pieces.extend(re.split(r"\s+(?=\d{1,2}\.\s)", part))
+    cleaned = []
+    for piece in pieces:
+        piece = piece.strip().rstrip("|").strip()
+        if piece:
+            cleaned.append(piece)
+    return cleaned
+
+
+def _unquote(value):
+    """Drop one pair of matching quotes around a scalar YAML-ish value."""
+    value = value.strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+        return value[1:-1]
+    return value
+
+
+def _widget_options(fields):
+    """Options of a check/choice widget: a JSON-ish ``["a", "b"]`` list or a
+    ``a | b`` split; a bare string stays one option."""
+    raw = (fields.get("answer") or "").strip()
+    if raw.startswith("[") and raw.endswith("]"):
+        raw = raw[1:-1]
+    parts = []
+    for piece in _split_top_level(raw, "|"):
+        for part in _split_top_level(piece, ","):
+            part = _unquote(part)
+            if part:
+                parts.append(part)
+    return parts
+
+
+def _render_progress_bar(document, filled, total):
+    """Segment progress bar: filled squares bright, empty squares dim, then a
+    gap and the counter (``■■□□□   2/5``)."""
+    markup = ""
+    spans = []
+    offset = 0
+    for index in range(total):
+        if index:
+            markup += " "
+            offset += 1
+        glyph = "■" if index < filled else "□"
+        if index < filled:
+            spans.append((offset, offset + 1))
+        markup += escape_markup(glyph)
+        offset += 1
+    markup += escape_markup("   ")
+    markup += escape_markup(f"{filled}/{total}")
+    document.add_line("md-widget-bar", markup, bar_spans=tuple(spans))
+
+
+def _render_widget(document, block):
+    """Interpreted widget block: heading + body lines, never raw YAML.
+
+    Known types are laid out as a small panel (label, content); an unknown or
+    empty type collapses to a one-line placeholder that keeps the text out of
+    the document. The ``--- widget ---``/``type:``/``tick:`` keys never reach
+    ``document``.
+    """
+    fields = block.get("fields") or {}
+    kind = (block.get("type") or "").strip().lower()
+
+    def line(tag, text, prefix=""):
+        markup, spans = find_links(inline_markup(text))
+        shift = len(markup_to_plain(prefix))
+        if prefix:
+            markup = escape_markup(prefix) + markup
+            spans = [(start + shift, finish + shift, url) for start, finish, url in spans]
+        document.add_line(tag, markup, spans)
+
+    if kind == "quote":
+        text = fields.get("text", "")
+        document.add_line("md-widget-head", " ЦИТАТА ")
+        line("md-widget", text) if text else document.add_line("md-widget", " ")
+        return
+    if kind == "callout":
+        # Template spelling: q: title, answer: body (text:/title: also accepted).
+        title = fields.get("q") or fields.get("title") or ""
+        body = fields.get("answer") or fields.get("text") or ""
+        document.add_line("md-widget-head", " ВРЕЗКА ")
+        if title:
+            line("md-widget", title)
+        if body:
+            line("md-widget-item", _unquote(body))
+        return
+    label = WIDGET_LABEL.get(kind, "")
+    if not label:
+        # Unknown type: keep its text visible under a quiet stub, never YAML keys.
+        document.add_line("md-widget-head", " ")
+        text = fields.get("q") or fields.get("text") or ""
+        line("md-widget", text) if text else document.add_line(
+            "md-widget", escape_markup(WIDGET_FALLBACK_LINE))
+        return
+    document.add_line("md-widget-head", f" {escape_markup(label.upper())} ")
+    if kind == "progress":
+        items = _widget_items(fields)
+        for item in items:
+            line("md-widget-item", item, CHECK_BOX)
+        try:
+            tick = int(fields.get("tick", "0"))
+        except ValueError:
+            tick = 0
+        total = len(items)
+        if total:
+            filled = max(0, min(tick, total))
+            _render_progress_bar(document, filled, total)
+        return
+    if kind == "task":
+        for item in _widget_items(fields):
+            line("md-widget-item", item, CHECK_BOX)
+        return
+    question = fields.get("q") or fields.get("text") or ""
+    if question:
+        line("md-widget", question)
+    if kind == "spoiler":
+        answer = _unquote(fields.get("answer", ""))
+        if answer:
+            line("md-widget-ans", answer, "↳ ")
+        return
+    for option in _widget_options(fields):
+        line("md-widget-opt", option, "○ ")
 
 
 def _table_cell_width(cell):

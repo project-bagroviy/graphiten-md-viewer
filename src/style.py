@@ -51,7 +51,7 @@ headerbar {{
     color: {info.COLOR_FG};
     font-family: {FONT_SANS};
     min-height: {HEADER_HEIGHT}px;
-    box-shadow: inset 0 -1px 0 #000000;
+    box-shadow: inset 0 -1px 0 #000000, inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }}
 headerbar > windowhandle > box {{
     padding-top: 0;

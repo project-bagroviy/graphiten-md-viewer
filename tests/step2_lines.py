@@ -51,8 +51,9 @@ def main():
         ("bullet", "- item\n- item2", ["md-list", "md-list"]),
         ("ordered", "1. one\n2. two", ["md-list", "md-list"]),
         ("quote", "> q1\n> q2", ["md-quote", "md-quote"]),
-        ("fenced code", "```py\na = 1\nb = 2\n```", ["md-code-edge", "md-code-block", "md-code-block", "md-code-edge"]),
-        ("indented code", "    a = 1\n    b = 2", ["md-code-edge", "md-code-block", "md-code-block", "md-code-edge"]),
+        ("fenced code", "```py\na = 1\nb = 2\n```", ["md-code-badge", "md-code-block", "md-code-block"]),
+        ("fenced code, no lang", "```\na = 1\n```", ["md-code-block"]),
+        ("indented code", "    a = 1\n    b = 2", ["md-code-block", "md-code-block"]),
         ("rule", "---", ["md-rule"]),
         ("table", "| A | B |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |",
          ["md-table", "md-table", "md-table", "md-table"]),
@@ -71,18 +72,18 @@ def main():
     check("2b цитата с пустой строкой и списком: 3 строки md-quote",
           tags == ["md-quote"] * 3, str(tags))
     check("2c в цитате пустая строка — только полоса",
-          doc.line_plain[1] == "▎", repr(doc.line_plain[1]))
+          doc.line_plain[1] == mdrender.QUOTE_BAR, repr(doc.line_plain[1]))
 
     tags, doc = layout("> ### h\n>\n> code\n> ```")
     check("2d цитата с множеством строк: по строке на каждую строку цитаты",
           tags == ["md-quote"] * 4, str(tags))
     check("2e в цитате строка с «###» остаётся текстом с маркером",
-          doc.line_plain[0] == "▎ ### h", repr(doc.line_plain[0]))
+          doc.line_plain[0] == mdrender.QUOTE_BAR + " ### h", repr(doc.line_plain[0]))
 
     tags, doc = layout("```\n\n```\n")
-    check("2f пустой кодовый блок: окно + строка", tags == ["md-code-edge", "md-code-block", "md-code-edge"],
+    check("2f пустой кодовый блок: одна строка карточки", tags == ["md-code-block"],
           str(tags))
-    check("2g пустая строка кода не теряется", doc.line_plain[1] == " ", repr(doc.line_plain))
+    check("2g пустая строка кода не теряется", doc.line_plain[0] == " ", repr(doc.line_plain))
 
     tags, doc = layout("- a\n- b\n\n- c\n")
     check("2h два списка подряд — без пустой строки (плотно)",
@@ -95,17 +96,37 @@ def main():
     _, doc = layout("```py\nx = 1\n\n```")
     check("2j пустая строка внутри кода сохраняется",
           doc.line_plain[1:3] == ["x = 1", " "], repr(doc.line_plain))
-    check("2j2 рамка кода: верхняя строка с языком, нижняя — линия",
-          doc.line_plain[0].startswith("─") and " py " in doc.line_plain[0]
-          and set(doc.line_plain[-1]) <= {"─"})
+    check("2j2 бейдж языка над кодом (не линия), под кодом — нет обрезанной рамки",
+          doc.line_plain[0].strip() == "py" and not doc.line_plain[0].startswith("─")
+          and not any(set(p) <= {"─"} for p in doc.line_plain),
+          repr(doc.line_plain[0]))
+
+    # --- widgets: exact line layout for each type -----------------------------
+    cases_w = (
+        ("quote widget", "--- widget ---\ntype: quote\ntext: hi\n---",
+         ["md-widget-head", "md-widget"]),
+        ("progress widget", "--- widget ---\ntype: progress\nitems: a | b\ntick: 1\n---",
+         ["md-widget-head", "md-widget-item", "md-widget-item", "md-widget-bar"]),
+        ("check widget", "--- widget ---\ntype: check\nq: q?\nanswer: [\"a\", \"b\"]\n---",
+         ["md-widget-head", "md-widget", "md-widget-opt", "md-widget-opt"]),
+        ("task widget", "--- widget ---\ntype: task\ntodo: 1. a 2. b\n---",
+         ["md-widget-head", "md-widget-item", "md-widget-item"]),
+        ("spoiler widget", "--- widget ---\ntype: spoiler\ntext: q?\nanswer: a\n---",
+         ["md-widget-head", "md-widget", "md-widget-ans"]),
+        ("unknown widget", "--- widget ---\ntype: nope\n---",
+         ["md-widget-head", "md-widget"]),
+    )
+    for name, source, expected in cases_w:
+        tags, _ = layout(source)
+        check(f"2n {name}: {expected}", tags == expected, str(tags))
 
     link_props = mdrender.tag_properties(mdrender.STYLES["md-link"], 16.0)
     check("2k0 md-link не меняет межстрочный интервал (инлайн-тег)",
           "pixels-above-lines" not in link_props and "pixels-below-lines" not in link_props,
           str(link_props))
     props = mdrender.tag_properties(mdrender.STYLES["md-h1"], 16.0)
-    check("2k1 заголовок: top/bottom из STYLES применяются (12/4)",
-          props["pixels-above-lines"] == 12 and props["pixels-below-lines"] == 4, str(props))
+    check("2k1 заголовок: top/bottom из STYLES применяются (18/6)",
+          props["pixels-above-lines"] == 18 and props["pixels-below-lines"] == 6, str(props))
     plain_props = mdrender.tag_properties(mdrender.STYLES["md-plain"], 17.0)
     check("2k2 абзац: отступы 0/8 (плотно, но дышит)",
           plain_props["pixels-above-lines"] == 0 and plain_props["pixels-below-lines"] == 8,
