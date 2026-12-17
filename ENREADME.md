@@ -2,7 +2,7 @@
 
 > **Minimalist Markdown viewer** in the Graphiten Midnight style: one window,
 > one zoom button, no settings and no light themes.
-> A standalone application — not part of [Graphiten](../Graphiten).
+> Version 1.1.3. A standalone application — not part of [Graphiten](../Graphiten).
 
 *Russian version: [README.md](README.md).*
 
@@ -71,8 +71,8 @@ Requires Python 3, GTK 4, Libadwaita, PyGObject (`python3-gi`,
 
 ```bash
 ./install.sh                 # ~/.local: graphiten-md-viewer command + menu entry
-./build/deb_build/build_deb.sh    # build graphiten-md-viewer_1.0.0_all.deb
-sudo apt install ./graphiten-md-viewer_1.0.0_all.deb
+./build/deb_build/build_deb.sh    # build graphiten-md-viewer_1.1.3_all.deb
+sudo apt install ./graphiten-md-viewer_1.1.3_all.deb
 ```
 
 Application id `io.graphiten.mdviewer`, desktop entry
@@ -89,8 +89,9 @@ Application id `io.graphiten.mdviewer`, desktop entry
 | `src/style.py` | single CSS provider: Midnight palette and zoom |
 | `src/main.py` | `ViewerApplication`, window, zoom button, file opening |
 
-Tables (`STYLES`, `ZOOM_STEPS`, `FONT_FAMILIES`) and named signal
-methods keep the code ready for a C port.
+Tables (`STYLES`, `ZOOM_STEPS`, `FONT_FAMILIES`, `WIDGET_LABEL`), colour
+constants (`info.COLOR_*`) and named signal methods keep the code ready for a
+C port.
 
 ## Headless tests
 
@@ -106,10 +107,10 @@ display.
 
 | file | checks |
 |---|---|
-| `step1_markdown.py` | block/inline parsing, Pango validity, limits, stress |
-| `step2_lines.py` | line/tag layout for every block kind |
+| `step1_markdown.py` | block/inline/widget parsing, Pango validity, limits, stress |
+| `step2_lines.py` | line/tag layout for every block kind (incl. widgets) |
 | `step3_zoom.py` | CSS, palette, fonts, button/popover, step limits, F11, CSD |
-| `step4_file.py` | opening files (CLI/do_open), errors, encodings, limit, links |
+| `step4_file.py` | opening files (CLI/do_open), errors, encodings, limit, links (incl. in widgets) |
 
 ## Known limitations
 

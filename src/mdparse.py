@@ -3,9 +3,10 @@
 """Minimal Markdown parser: source text -> list of document block dicts.
 
 Supported: ATX and setext headings, paragraphs, bullet and ordered lists,
-blockquotes, fenced and indented code, thematic breaks, tables, and the inline
-forms **bold**, *italic*, `code`, ~~strike~~, links and images. Raw HTML is
-shown as literal text; nothing is executed.
+blockquotes, fenced and indented code, thematic breaks, tables, lesson widget
+blocks (``--- widget ---`` / ```` ```widget ````), and the inline forms **bold**,
+*italic*, `code`, ~~strike~~, links and images. Raw HTML is shown as literal
+text; nothing is executed.
 """
 
 import re
@@ -23,15 +24,6 @@ ORDERED_RE = re.compile(r"^([ \t]*)(\d{1,9})[.)](?:[ \t]+(.*))?$")
 QUOTE_RE = re.compile(r"^ {0,3}>[ \t]?(.*)$")
 SETEXT_RE = re.compile(r"^ {0,3}(=+|-+)[ \t]*$")
 MARKER_RE = re.compile(r"^ {0,3}---[ \t]+([A-Za-z0-9_-]+)[ \t]+---[ \t]*$")
-WIDGET_LABEL = {
-    "callout": "Врезка",
-    "progress": "Отметь, что понял",
-    "check": "Проверь сам",
-    "choice": "Выбери ответ",
-    "spoiler": "Спроси себя",
-    "task": "Сделай сам",
-}
-WIDGET_FALLBACK_LINE = "widget: unknown type"
 WIDGET_FIELDS = ("type", "title", "text", "q", "answer", "items", "tick", "todo")
 
 # Stashed inline fragments use private-use markers so later passes skip them.
@@ -506,7 +498,7 @@ def inline_markup(text, with_links=True):
             if 0 <= index < len(fragments):
                 kind, payload = fragments[index]
                 if kind == "code":
-                    out.append(f'<span font_family="monospace" background="#1c2128">'
+                    out.append(f'<span font_family="monospace" background="{info.COLOR_CODE_INLINE}">'
                                f'{escape_markup(payload)}</span>')
                 elif kind == "bold":
                     out.append(f"<b>{render(payload)}</b>")

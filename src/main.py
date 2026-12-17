@@ -17,8 +17,10 @@ import info
 import mdrender
 import style
 
-EMPTY_STATE_HINT = "Откройте файл Markdown: Ctrl+O или `graphiten-md-viewer file.md`.\n"
-
+EMPTY_STATE_HINT = (
+    "Откройте файл Markdown: Ctrl+O или `graphiten-md-viewer file.md`.\n\n"
+    f"Graphiten Midnight Viewer {info.APP_VERSION}\n"
+)
 
 
 def zoom_index(index):

@@ -2,7 +2,7 @@
 
 > **Минималистичный просмотрщик Markdown** в стиле Graphiten Midnight:
 > одно окно, одна кнопка масштаба, никаких настроек и светлых тем.
-> Отдельное приложение — не часть [Graphiten](../Graphiten).
+> Версия 1.1.3. Отдельное приложение — не часть [Graphiten](../Graphiten).
 
 *English version: [ENREADME.md](ENREADME.md).*
 
@@ -69,8 +69,8 @@
 
 ```bash
 ./install.sh                # в ~/.local: команда graphiten-md-viewer + пункт меню
-./build/deb_build/build_deb.sh   # собрать graphiten-md-viewer_1.0.0_all.deb
-sudo apt install ./graphiten-md-viewer_1.0.0_all.deb
+./build/deb_build/build_deb.sh   # собрать graphiten-md-viewer_1.1.3_all.deb
+sudo apt install ./graphiten-md-viewer_1.1.3_all.deb
 ```
 
 Идентификатор приложения — `io.graphiten.mdviewer`, ярлык —
@@ -88,7 +88,8 @@ sudo apt install ./graphiten-md-viewer_1.0.0_all.deb
 | `src/main.py` | `ViewerApplication`, окно, кнопка масштаба, открытие файлов |
 
 Код держится готовым к переносу на C: таблицы `STYLES`, `ZOOM_STEPS`,
-`ZOOM_STEPS`, `FONT_FAMILIES`; никаких словарей состояния; сигналы — методы.
+`FONT_FAMILIES`, `WIDGET_LABEL`; цвета — константы `info.COLOR_*`; никаких
+словарей состояния; сигналы — методы.
 
 ## Тесты (headless)
 
@@ -104,10 +105,10 @@ tests/run_all.sh step3      # только шаги, в имени которы�
 
 | файл | что проверяет |
 |---|---|
-| `step1_markdown.py` | разбор блоков/инлайна, валидность Pango, лимиты, стресс |
-| `step2_lines.py` | раскладка по строкам и тегам для каждого вида блока |
+| `step1_markdown.py` | разбор блоков/инлайна/виджетов, валидность Pango, лимиты, стресс |
+| `step2_lines.py` | раскладка по строкам и тегам для каждого вида блока (вкл. виджеты) |
 | `step3_zoom.py` | CSS, палитра, шрифты, кнопка/попавер, лимиты шагов, F11, CSD |
-| `step4_file.py` | открытие файла (CLI/do_open), ошибки, кодировки, лимит, ссылки |
+| `step4_file.py` | открытие файла (CLI/do_open), ошибки, кодировки, лимит, ссылки (вкл. в виджетах) |
 
 ## Известные ограничения
 

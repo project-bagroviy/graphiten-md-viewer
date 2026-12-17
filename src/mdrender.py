@@ -11,6 +11,11 @@ Links are emitted by mdparse as ``<a href="url">label</a>`` markup; Pango has
 no ``<a>`` tag, so ``find_links`` folds each one into its label (with the
 surrounding markup kept), records a (start, end, url) span for the click
 handler, and the view underlines it with the plain-text ``md-link`` tag.
+
+Widget blocks arrive already interpreted by mdparse (``kind: widget`` with a
+type and fields); ``_render_widget`` lays them out as a quiet panel and never
+emits their YAML keys. The blockquote bar and the progress-bar segments are
+plain glyphs with extra span tags applied by ``MarkupDocument.apply``.
 """
 
 import gi
@@ -20,12 +25,12 @@ gi.require_version("Pango", "1.0")
 
 from gi.repository import Pango
 
+import html
 import re
 
 import info
 import mdparse
-from mdparse import (WIDGET_FALLBACK_LINE, WIDGET_LABEL, escape_markup,
-                     heading_scale, inline_markup)
+from mdparse import escape_markup, heading_scale, inline_markup
 
 PARAGRAPH_MARGIN = 0
 PARAGRAPH_BOTTOM = 8
@@ -38,9 +43,18 @@ QUOTE_BAR = "▌"
 QUOTE_PREFIX = QUOTE_BAR + " "
 LIST_BULLET = "• "
 CHECK_BOX = "▢ "
-CODE_BG = "#1a1e23"  # code card, 20% darker than #21252c
-WIDGET_BG = "#171b21"  # widget panel, slightly darker than code
-TABLE_BG = "#1a1e23"
+WIDGET_LABEL = {
+    "callout": "Врезка",
+    "progress": "Отметь, что понял",
+    "check": "Проверь сам",
+    "choice": "Выбери ответ",
+    "spoiler": "Спроси себя",
+    "task": "Сделай сам",
+}
+WIDGET_FALLBACK_LINE = "widget: unknown type"
+CODE_BG = info.COLOR_CODE_BG  # code card, 20% darker than #21252c
+WIDGET_BG = info.COLOR_WIDGET_BG  # widget panel, slightly darker than code
+TABLE_BG = info.COLOR_CODE_BG
 TABLE_MAX_WIDTH = 88  # chars: keep rows inside a ~920 px window without wrapping
 FONT_FAMILIES = {
     "sans": "'Noto Sans', 'DejaVu Sans', sans-serif",
@@ -90,10 +104,10 @@ STYLES = {
     "md-widget-item": {"family": "sans", "size": 1.0,
                        "left": 22, "indent": 0, "top": 0, "bottom": 2,
                        "background": WIDGET_BG},
-    "md-widget-opt": {"family": "sans", "size": 1.0, "foreground": "#b6bec8",
+    "md-widget-opt": {"family": "sans", "size": 1.0, "foreground": info.COLOR_MUTED,
                       "left": 28, "indent": 0, "top": 0, "bottom": 0,
                       "background": WIDGET_BG},
-    "md-widget-ans": {"family": "sans", "size": 0.95, "foreground": "#9fb6cc",
+    "md-widget-ans": {"family": "sans", "size": 0.95, "foreground": info.COLOR_ANSWER,
                       "left": 22, "indent": 0, "top": 4, "bottom": 10,
                       "background": WIDGET_BG},
     "md-widget-bar": {"family": "sans", "size": 0.95, "foreground": info.COLOR_BAR_TRACK,
@@ -101,7 +115,7 @@ STYLES = {
                       "background": WIDGET_BG},
     "md-widget-bar-on": {"family": "sans", "size": 0.95, "foreground": info.COLOR_BAR,
                          "background": WIDGET_BG},
-    "md-widget-counter": {"family": "sans", "size": 0.95, "foreground": "#9aa4b0",
+    "md-widget-counter": {"family": "sans", "size": 0.95, "foreground": info.COLOR_COUNTER,
                           "background": WIDGET_BG},
     "md-quote-bar": {"family": "sans", "size": 1.0, "weight": 700,
                      "foreground": info.COLOR_QUOTE_BAR,
@@ -152,8 +166,6 @@ def find_links(markup):
     label so the line still marks where a link is, and ``spans`` holds
     ``(start, end, url)`` offsets in the visible text of the line.
     """
-    import html
-
     out = []
     spans = []
     position = 0
@@ -685,8 +697,6 @@ def _render_table(document, block):
                 parts.append(padded)
                 offset += len(markup_to_plain(padded)) + len(sep_plain)
             document.add_line("md-table", sep.join(parts).rstrip(), links)
-    total = sum(widths) + len(sep) * (width - 1)
-    document.add_line("md-table", "─" * min(72, total))
 
 
 def render(blocks, font_px=info.BASE_FONT_PX):

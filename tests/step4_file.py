@@ -68,6 +68,9 @@ def main():
         check("4a стартовое состояние: подсказка и имя приложения",
               app.path is None and app.title_label.get_label() == info.APP_NAME
               and "Откройте файл" in buffer_text(app.view))
+        check("4a2 версия 1.1.3 в подсказке и info.APP_VERSION",
+              info.APP_VERSION == "1.1.3"
+              and f"{info.APP_NAME} {info.APP_VERSION}" in buffer_text(app.view))
 
         ok = app.load_path(sample)
         pump(30)

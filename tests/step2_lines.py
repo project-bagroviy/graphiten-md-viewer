@@ -56,7 +56,7 @@ def main():
         ("indented code", "    a = 1\n    b = 2", ["md-code-block", "md-code-block"]),
         ("rule", "---", ["md-rule"]),
         ("table", "| A | B |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |",
-         ["md-table", "md-table", "md-table", "md-table"]),
+         ["md-table", "md-table", "md-table"]),
         ("setext", "T\n===", ["md-h1"]),
     )
     for name, source, expected in cases:

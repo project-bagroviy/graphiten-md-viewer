@@ -3,7 +3,7 @@
 
 APP_ID = "io.graphiten.mdviewer"
 APP_NAME = "Graphiten Midnight Viewer"
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.1.3"
 
 WINDOW_DEFAULT_WIDTH = 920
 WINDOW_DEFAULT_HEIGHT = 720
@@ -45,4 +45,10 @@ COLOR_HOVER = "rgba(53, 132, 228, 0.12)"
 COLOR_BADGE = "#e6a973"  # brighter badge accent for labels
 COLOR_BAR = "#e6a973"    # progress bar fill
 COLOR_BAR_TRACK = "#5a6270"  # progress bar empty track (readable on #171b21)
+COLOR_COUNTER = "#9aa4b0"  # progress counter (filled/total)
+COLOR_MUTED = "#b6bec8"    # widget option text
+COLOR_ANSWER = "#9fb6cc"   # widget answer / spoiler text
+COLOR_CODE_INLINE = "#1c2128"  # inline code span background
+COLOR_CODE_BG = "#1a1e23"  # code card background
+COLOR_WIDGET_BG = "#171b21"  # widget / blockquote panel background
 COLOR_QUOTE_BAR = "#cc9463"  # blockquote left bar
