@@ -10,4 +10,5 @@ if ! python3 -c "import gi; gi.require_version('Gtk', '4.0'); gi.require_version
 fi
 
 cd "$SCRIPT_DIR/src"
+# Fullscreen by default; pass --window for a normal window.
 exec python3 main.py "$@"

@@ -42,10 +42,13 @@
 ## Запуск
 
 ```bash
-./run.sh                    # пустое окно с подсказкой
-./run.sh file.md            # открыть файл
+./run.sh                    # пустое окно с подсказкой (на весь экран)
+./run.sh file.md            # открыть файл (на весь экран)
 ./run.sh путь/к/README.md
+./run.sh --window file.md   # обычное окно
 ```
+
+Окно по умолчанию открывается **на весь экран** (`F11` переключает).
 
 Нужны: Python 3, GTK 4, Libadwaita, PyGObject (`python3-gi`,
 `gir1.2-gtk-4.0`, `gir1.2-adw-1`, `gir1.2-pango-1.0`).

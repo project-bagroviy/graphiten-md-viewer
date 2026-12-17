@@ -49,7 +49,7 @@ def read_text_file(path):
 
 
 class ViewerApplication(Adw.Application):
-    def __init__(self):
+    def __init__(self, argv=None):
         unique = os.environ.get("GRAPHITEN_MD_UNIQUE", "1") == "1"
         flags = Gio.ApplicationFlags.DEFAULT_FLAGS if unique else Gio.ApplicationFlags.NON_UNIQUE
         flags |= Gio.ApplicationFlags.HANDLES_OPEN
@@ -66,6 +66,13 @@ class ViewerApplication(Adw.Application):
         self.zoom_index = info.ZOOM_DEFAULT_INDEX
         self.path = None
         self.styles = style.StyleManager()
+        argv = list(argv if argv is not None else sys.argv[1:])
+        windowed = "--window" in argv
+        self.launch_fullscreen = (
+            not windowed
+            and ("--fullscreen" in argv or os.environ.get("GRAPHITEN_MD_FULLSCREEN", "1") == "1")
+        )
+        argv = [a for a in argv if a not in ("--fullscreen", "--window")]
         self.create_action("zoom-in", self.on_zoom_in)
         self.create_action("zoom-out", self.on_zoom_out)
         self.create_action("zoom-reset", self.on_zoom_reset)
@@ -92,6 +99,7 @@ class ViewerApplication(Adw.Application):
         if self.window is None:
             self.build_window()
         self.window.present()
+        self._maybe_fullscreen()
 
     def do_open(self, files, _n_files, _hint):
         if self.window is None:
@@ -102,6 +110,7 @@ class ViewerApplication(Adw.Application):
                 self.load_path(path)
                 break
         self.window.present()
+        self._maybe_fullscreen()
 
     def build_window(self):
         window = Adw.ApplicationWindow(
@@ -252,6 +261,10 @@ class ViewerApplication(Adw.Application):
         for index, row in self.zoom_rows.items():
             row.set_sensitive(index != self.zoom_index)
 
+    def _maybe_fullscreen(self):
+        if self.launch_fullscreen and self.window is not None and not self.window.is_fullscreen():
+            self.window.fullscreen()
+
     def _update_window_shape(self, window, _pspec=None):
         """Rounded corners with CSD; squared when fullscreen, tiled or maximized."""
         if window.is_fullscreen():
@@ -298,8 +311,7 @@ class ViewerApplication(Adw.Application):
         self.quit()
 
     def link_at(self, view, x, y):
-        buffer = view.get_buffer()
-        _ok, txt_iter, _trailing = buffer.get_iter_at_location(x, y)
+        _ok, txt_iter, _trailing = view.get_iter_at_location(x, y)
         if txt_iter is None or self.document is None:
             return None
         urls = self.document.links_at(txt_iter.get_offset())
@@ -320,8 +332,9 @@ class ViewerApplication(Adw.Application):
 
 
 def main():
-    app = ViewerApplication()
-    return app.run(sys.argv)
+    argv = [arg for arg in sys.argv if arg not in ("--fullscreen", "--window")]
+    app = ViewerApplication(argv)
+    return app.run(argv)
 
 
 if __name__ == "__main__":
