@@ -122,6 +122,8 @@ popover > arrow {{
 popover.background > contents,
 popover > contents {{
     border-radius: {RADIUS_WINDOW}px;
+    border: 2px solid {info.COLOR_ICON};
+    background-clip: padding-box;
 }}
 popover button.{CLASS_POPOVER_ROW} {{
     background-color: transparent;
