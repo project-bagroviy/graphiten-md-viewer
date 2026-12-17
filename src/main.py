@@ -132,6 +132,8 @@ class ViewerApplication(Adw.Application):
             tooltip_text="Масштаб текста",
             css_classes=[style.CLASS_ZOOM_BUTTON],
             width_request=style.ZOOM_BUTTON_WIDTH,
+            height_request=style.ZOOM_BUTTON_HEIGHT,
+            valign=Gtk.Align.CENTER,
             child=self.zoom_button_label,
         )
         self.zoom_button.connect("clicked", self.on_zoom_clicked)

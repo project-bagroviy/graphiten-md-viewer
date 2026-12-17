@@ -98,6 +98,10 @@ def main():
           mdrender.STYLES["md-plain"]["size"] * info.BASE_FONT_PX == float(info.BASE_FONT_PX)
           and mdrender.tag_properties(mdrender.STYLES["md-plain"], 16.0).get("scale") is None,
           f"{mdrender.STYLES['md-plain']['size'] * info.BASE_FONT_PX}")
+    check("3o1 кнопка масштаба на 20% меньше и в цвет фона",
+          style.ZOOM_BUTTON_WIDTH == 51 and style.ZOOM_BUTTON_HEIGHT == 22
+          and f"background-color: {info.COLOR_BG}" in css,
+          f"{style.ZOOM_BUTTON_WIDTH}x{style.ZOOM_BUTTON_HEIGHT}")
     check("3o2 кнопка масштаба содержит chrome_px в CSS",
           f"font-size: {max(1, round(style.CHROME_FONT_PX * step))}px" in css)
 

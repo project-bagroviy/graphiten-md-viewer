@@ -39,7 +39,8 @@ HEADER_HEIGHT = 28
 HEADER_BUTTON = 20
 HEADER_WC_PAD = 2
 CHROME_FONT_PX = 12
-ZOOM_BUTTON_WIDTH = 64
+ZOOM_BUTTON_WIDTH = 51
+ZOOM_BUTTON_HEIGHT = 22
 
 
 def _header_css(chrome_px):
@@ -87,11 +88,14 @@ headerbar windowcontrols > button:active {{
 }}
 headerbar button.{CLASS_ZOOM_BUTTON} {{
     min-width: {ZOOM_BUTTON_WIDTH}px;
+    min-height: {ZOOM_BUTTON_HEIGHT}px;
     padding: 0;
     font-family: {FONT_SANS};
     font-size: {chrome_px}px;
     font-weight: 600;
     color: {info.COLOR_ICON};
+    background-color: {info.COLOR_BG};
+    border-radius: {RADIUS_ROW}px;
 }}
 headerbar button.{CLASS_ZOOM_BUTTON}:hover {{
     background-color: {info.COLOR_HOVER};
