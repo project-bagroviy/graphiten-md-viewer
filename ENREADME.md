@@ -24,7 +24,7 @@
   (weight 600), 18/6 px spacing — you can see where a new section starts while scrolling.
 - **Lesson widgets.** Blocks `--- widget ---` (and ```` ```widget ````) are an internal
   YAML format: the viewer **interprets** them as UI and never shows `--- widget ---`,
-  `type:` or `tick:`. Types: `quote` → a quote panel, `progress` → `▢` checklist + `■ □`
+  `type:` or `tick:`. Types: `quote` → a quote panel, `progress` → `▢` checklist + `▰ ▱`
   segment bar and `2/4` counter from `tick`, `check`/`choice` → question and `○` options,
   `task` → `▢` steps,
   `spoiler` → question and answer under `↳`, `callout` → a "Врезка" panel with a

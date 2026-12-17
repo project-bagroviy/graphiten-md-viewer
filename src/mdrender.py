@@ -101,6 +101,8 @@ STYLES = {
                       "background": WIDGET_BG},
     "md-widget-bar-on": {"family": "sans", "size": 0.95, "foreground": info.COLOR_BAR,
                          "background": WIDGET_BG},
+    "md-widget-counter": {"family": "sans", "size": 0.95, "foreground": "#9aa4b0",
+                          "background": WIDGET_BG},
     "md-quote-bar": {"family": "sans", "size": 1.0, "weight": 700,
                      "foreground": info.COLOR_QUOTE_BAR,
                      "background": WIDGET_BG},
@@ -232,9 +234,11 @@ class MarkupDocument:
         self.line_plain = []
         self.line_quote_bar = []
         self.line_bar_spans = []
+        self.line_counter_spans = []
         self.font_px = info.BASE_FONT_PX
 
-    def _append(self, tag, markup, links, indent, quote_bar=False, bar_spans=()):
+    def _append(self, tag, markup, links, indent, quote_bar=False, bar_spans=(),
+                counter_span=None):
         plain = markup_to_plain(markup)
         self.lines.append(markup)
         self.line_plain.append(plain)
@@ -242,9 +246,11 @@ class MarkupDocument:
         self.line_links.append(tuple(links))
         self.line_quote_bar.append(quote_bar)
         self.line_bar_spans.append(tuple(bar_spans))
+        self.line_counter_spans.append(counter_span)
 
-    def add_line(self, tag, markup, links=(), indent=None, quote_bar=False, bar_spans=()):
-        self._append(tag, markup, links, indent, quote_bar, bar_spans)
+    def add_line(self, tag, markup, links=(), indent=None, quote_bar=False, bar_spans=(),
+                 counter_span=None):
+        self._append(tag, markup, links, indent, quote_bar, bar_spans, counter_span)
 
     def add_blank(self):
         self._append("md-plain", "", (), None)
@@ -257,6 +263,7 @@ class MarkupDocument:
             self.line_links.pop()
             self.line_quote_bar.pop()
             self.line_bar_spans.pop()
+            self.line_counter_spans.pop()
 
     @property
     def markup(self):
@@ -300,6 +307,11 @@ class MarkupDocument:
                 buffer.apply_tag(table.lookup("md-widget-bar-on"),
                                  buffer.get_iter_at_offset(offset + start),
                                  buffer.get_iter_at_offset(offset + finish))
+            span = self.line_counter_spans[index]
+            if span:
+                buffer.apply_tag(table.lookup("md-widget-counter"),
+                                 buffer.get_iter_at_offset(offset + span[0]),
+                                 buffer.get_iter_at_offset(offset + span[1]))
             for start, finish, _url in self.line_links[index]:
                 buffer.apply_tag(
                     table.lookup("md-link"),
@@ -436,8 +448,8 @@ def _widget_options(fields):
 
 
 def _render_progress_bar(document, filled, total):
-    """Segment progress bar: filled squares bright, empty squares dim, then a
-    gap and the counter (``■■□□□   2/5``)."""
+    """Segment progress bar: slanted segments (``▰`` filled / ``▱`` empty),
+    distinct from the ``▢`` checkboxes; a narrow gap then the counter."""
     markup = ""
     spans = []
     offset = 0
@@ -445,14 +457,16 @@ def _render_progress_bar(document, filled, total):
         if index:
             markup += " "
             offset += 1
-        glyph = "■" if index < filled else "□"
+        glyph = "▰" if index < filled else "▱"
         if index < filled:
             spans.append((offset, offset + 1))
         markup += escape_markup(glyph)
         offset += 1
-    markup += escape_markup("   ")
+    markup += escape_markup("  ")
+    counter_start = offset + 2
     markup += escape_markup(f"{filled}/{total}")
-    document.add_line("md-widget-bar", markup, bar_spans=tuple(spans))
+    document.add_line("md-widget-bar", markup, bar_spans=tuple(spans),
+                      counter_span=(counter_start, len(markup_to_plain(markup))))
 
 
 def _render_widget(document, block):

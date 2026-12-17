@@ -44,5 +44,5 @@ COLOR_CODE_EDGE = "#cc9463"  # orange accent muted 30% with gray (softer for the
 COLOR_HOVER = "rgba(53, 132, 228, 0.12)"
 COLOR_BADGE = "#e6a973"  # brighter badge accent for labels
 COLOR_BAR = "#e6a973"    # progress bar fill
-COLOR_BAR_TRACK = "#2c323a"  # progress bar empty track
+COLOR_BAR_TRACK = "#5a6270"  # progress bar empty track (readable on #171b21)
 COLOR_QUOTE_BAR = "#cc9463"  # blockquote left bar

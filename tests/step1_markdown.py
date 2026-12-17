@@ -297,7 +297,7 @@ def main():
           "«<b>Умный</b> текст»" in wdoc.markup and "ЦИТАТА" in wdoc.text)
     check("1w10 виджет progress: чеклист и сегментная шкала по tick",
           "▢ типы" in wdoc.text and "▢ if и сравнения" in wdoc.text
-          and "■ □ □   1/3" in wdoc.text, repr(wdoc.text))
+          and "▰ ▱ ▱  1/3" in wdoc.text, repr(wdoc.text))
     check("1w11 виджет check: вопрос и варианты без JSON-скобок",
           "Какой тип у 3.5?" in wdoc.text and "○ float" in wdoc.text
           and "○ str" in wdoc.text and "[" not in wdoc.text, repr(wdoc.text))
@@ -355,7 +355,7 @@ def main():
     check("1w30 скалярный ответ в кавычках: кавычки сняты",
           "↳ B — 90" in wans.text and '"' not in wans.text, repr(wans.text))
     weps = mdrender.render_markdown("--- widget ---\ntype: progress\nitems: a | b\ntick: 0\n---\n")
-    check("1w31 progress tick=0: пустая сегментная шкала 0/2", "□ □   0/2" in weps.text, repr(weps.text))
+    check("1w31 progress tick=0: пустая сегментная шкала 0/2", "▱ ▱  0/2" in weps.text, repr(weps.text))
 
     # --- heading hierarchy ----------------------------------------------------
     hdoc = mdrender.render_markdown("# H1\n\n## H2\n\n### H3\n")
