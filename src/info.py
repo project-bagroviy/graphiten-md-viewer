@@ -32,7 +32,7 @@ MARGIN_X = 24
 MARGIN_Y = 18
 
 # Midnight palette (Graphiten 1.0.0).
-COLOR_BG = "#181c22"  # GitHub dark canvas #0d1117 lightened 5%, then 3% darker
+COLOR_BG = "#13161b"  # window background, 20% darker than #181c22
 COLOR_HEADER = "#414448"  # midnight #12151a lightened 20% toward white
 COLOR_ICON = "#ffffff"
 COLOR_FG = "#dce1e7"

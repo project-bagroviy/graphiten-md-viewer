@@ -36,8 +36,8 @@ RULE_TEXT = "─" * 72
 QUOTE_BAR = "▎"
 QUOTE_PREFIX = QUOTE_BAR + " "
 LIST_BULLET = "• "
-CODE_BG = "#21252c"  # GitHub code bg #161b22 lightened 5%, then 3% darker
-TABLE_BG = "#21252c"
+CODE_BG = "#1a1e23"  # code card, 20% darker than #21252c
+TABLE_BG = "#1a1e23"
 TABLE_MAX_WIDTH = 88  # chars: keep rows inside a ~920 px window without wrapping
 FONT_FAMILIES = {
     "sans": "'Noto Sans', 'DejaVu Sans', sans-serif",

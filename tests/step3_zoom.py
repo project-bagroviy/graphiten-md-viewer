@@ -78,7 +78,7 @@ def main():
     check("3l CSS содержит акцент и hover",
           info.COLOR_ACCENT in css and info.COLOR_HOVER in css)
     check("3l0 линии-рамки кода — оранжевый акцент, фон окна #191d23",
-          info.COLOR_CODE_EDGE == "#cc9463" and info.COLOR_BG == "#181c22"
+          info.COLOR_CODE_EDGE == "#cc9463" and info.COLOR_BG == "#13161b"
           and info.COLOR_CODE_EDGE in mdrender.STYLES["md-code-edge"]["foreground"],
           f"edge={info.COLOR_CODE_EDGE} bg={info.COLOR_BG}")
     check("3l1 шапка светлее midnight-базы на 20% (#414448) и кнопки белые",
