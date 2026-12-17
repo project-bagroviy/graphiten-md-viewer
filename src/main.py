@@ -237,6 +237,10 @@ class ViewerApplication(Adw.Application):
     def build_zoom_popover(self):
         """One dropdown list of zoom percentages (no +/- buttons)."""
         popover = Gtk.Popover()
+        # Own class: keeps the window's `.background` rule from painting the
+        # popover's surface (see style.py), and scopes the popover CSS.
+        popover.add_css_class(style.CLASS_POPOVER)
+        popover.set_has_arrow(False)
         popover.set_parent(self.zoom_button)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         box.set_margin_top(6)

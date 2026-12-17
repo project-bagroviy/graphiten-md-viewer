@@ -25,6 +25,7 @@ import info
 CLASS_VIEWER_WINDOW = "md-viewer-window"
 CLASS_VIEW = "md-view"
 CLASS_ZOOM_BUTTON = "md-zoom-button"
+CLASS_POPOVER = "md-popover"
 CLASS_POPOVER_ROW = "md-popover-row"
 CLASS_FULLSCREEN = "is-fullscreen"
 
@@ -103,52 +104,69 @@ headerbar button.{CLASS_ZOOM_BUTTON}:hover {{
 headerbar button.{CLASS_ZOOM_BUTTON}:active {{
     background-color: {info.COLOR_ACCENT};
 }}
-popover,
-popover.background {{
+/* Zoom popover. Gtk.Popover is a Gtk.Native with its own GdkPopup surface,
+   and its widget always carries the `background` class. Un-scoped
+   `window.<window> .background {{ background-color: ... }}` (above) matched
+   that popover node as well - the popover is a CSS descendant of the window -
+   and painted the whole popup surface with the window background: the dark
+   rectangle behind the rounded panel. `:not(.md-popover)` keeps the window
+   rules off the popover; the popover surface itself is transparent and only
+   `> contents` draws the rounded, 2px-white-bordered panel. The arrow is
+   turned off in code (set_has_arrow(False)), so no arrow rule is needed. */
+popover.{CLASS_POPOVER} {{
     background-color: transparent;
     background-image: none;
-    box-shadow: none;
-}}
-popover.background > contents,
-popover.background > arrow,
-popover > contents,
-popover > arrow {{
-    background-color: {info.COLOR_BG};
-    color: {info.COLOR_FG};
-    background-clip: padding-box;
     border: none;
     box-shadow: none;
 }}
-popover.background > contents,
-popover > contents {{
+popover.{CLASS_POPOVER} > contents {{
+    background-color: {info.COLOR_BG};
+    color: {info.COLOR_FG};
     border-radius: {RADIUS_WINDOW}px;
     border: 2px solid {info.COLOR_ICON};
     background-clip: padding-box;
+    box-shadow: none;
+    padding: 8px;
 }}
-popover button.{CLASS_POPOVER_ROW} {{
+popover.{CLASS_POPOVER} > arrow {{
     background-color: transparent;
+    border: none;
+    box-shadow: none;
+}}
+popover.{CLASS_POPOVER} button.{CLASS_POPOVER_ROW} {{
+    background-color: transparent;
+    background-image: none;
     color: {info.COLOR_FG};
     font-family: {FONT_SANS};
     font-size: {chrome_px}px;
+    border: none;
+    box-shadow: none;
     border-radius: {RADIUS_ROW}px;
     padding: 6px 12px;
 }}
-popover button.{CLASS_POPOVER_ROW}:hover {{
+popover.{CLASS_POPOVER} button.{CLASS_POPOVER_ROW}:hover {{
     background-color: {info.COLOR_HOVER};
 }}
-popover button.{CLASS_POPOVER_ROW}:active {{
+popover.{CLASS_POPOVER} button.{CLASS_POPOVER_ROW}:active {{
     background-color: {info.COLOR_ACCENT};
 }}
-popover button.{CLASS_POPOVER_ROW}:disabled {{
-    opacity: 0.4;
+/* The current zoom step stays readable but quiet: a soft highlight instead of
+   the default disabled (30% opacity) look, and it never shows a filled bar. */
+popover.{CLASS_POPOVER} button.{CLASS_POPOVER_ROW}:disabled {{
+    background-color: transparent;
+    color: {info.COLOR_FG};
+    opacity: 0.55;
 }}
 """
 
 
 def _document_css(doc_px):
     return f"""
+/* `.background:not(.md-popover)`: a Gtk.Popover is a CSS descendant of the
+   window and always carries the `background` class; this rule must not paint
+   the popover's own (popup) surface, only the window's background nodes. */
 window.{CLASS_VIEWER_WINDOW},
-window.{CLASS_VIEWER_WINDOW} .background,
+window.{CLASS_VIEWER_WINDOW} .background:not(.{CLASS_POPOVER}),
 window.{CLASS_VIEWER_WINDOW} > toolbarview {{
     background-color: {info.COLOR_BG};
     color: {info.COLOR_FG};
@@ -189,9 +207,9 @@ scrollbar slider:hover {{
 def window_css():
     """Window corners: rounded with CSD; square when maximized/fullscreen/tiled.
 
-    All selectors are scoped to ``window.md-viewer-window``: a Gtk.Popover is
-    also a window with the `.background` class, so unscoped `window.csd` rules
-    painted the whole window background around the zoom popover.
+    All selectors are scoped to ``window.md-viewer-window``: the zoom popover
+    is a CSS descendant of the window and carries the `.background` class, so
+    unscoped `window.csd` / `.background` rules painted the popup surface too.
     """
     radius = f"{RADIUS_WINDOW}px"
     win = f"window.csd.{CLASS_VIEWER_WINDOW}"

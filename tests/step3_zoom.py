@@ -205,6 +205,59 @@ def main():
     check("3ai текущий шаг в списке неактивен, остальные активны",
           not app.zoom_rows[info.ZOOM_DEFAULT_INDEX].get_sensitive()
           and app.zoom_rows[info.ZOOM_DEFAULT_INDEX + 1].get_sensitive())
+    check("3ai1 попавер — свой CSS-класс md-popover, без стрелки",
+          style.CLASS_POPOVER in app.zoom_popover.get_css_classes()
+          and app.zoom_popover.get_has_arrow() is False,
+          str(app.zoom_popover.get_css_classes()))
+    css = style.zoom_css(app.zoom_index)
+    check("3ai2 поверхность попавера прозрачна, панель — только > contents",
+          f"popover.{style.CLASS_POPOVER} > contents" in css
+          and f"border: 2px solid {info.COLOR_ICON}" in css
+          and f"border-radius: {style.RADIUS_WINDOW}px" in css
+          and f"popover.{style.CLASS_POPOVER} {{" in css)
+    check("3ai3 окно-фон не красит попавер: .background:not(.md-popover)",
+          f"window.{style.CLASS_VIEWER_WINDOW} .background:not(.{style.CLASS_POPOVER})" in css
+          and f"window.{style.CLASS_VIEWER_WINDOW} .background," not in css)
+    # Pixel proof (headless): the popover surface itself must be transparent in
+    # its corners and the panel must be inset from the surface edge. The surface
+    # is rendered through Gtk.WidgetPaintable; no display is needed.
+    pop = app.zoom_popover
+    paintable = Gtk.WidgetPaintable.new(pop)
+    pw = paintable.get_intrinsic_width()
+    ph = paintable.get_intrinsic_height()
+    snap = Gtk.Snapshot()
+    paintable.snapshot(snap, pw, ph)
+    native = pop.get_native()
+    renderer = native.get_renderer() if native is not None else None
+    tex = (renderer.render_texture(snap.to_node(), None)
+           if renderer is not None else None)
+    corner_alpha = top_alpha = None
+    if tex is not None:
+        import tempfile
+
+        fd, png_path = tempfile.mkstemp(prefix="graphiten-md-", suffix=".png")
+        os.close(fd)
+        try:
+            tex.save_to_png(png_path)
+            try:
+                import cairo  # pycairo: reads the PNG without extra deps
+
+                surface = cairo.ImageSurface.create_from_png(png_path)
+                data = bytes(surface.get_data())
+                stride = surface.get_stride()
+                corner_alpha = data[3]  # RGBA pixel (0, 0)
+                top_alpha = data[(pw // 2) * 4 + stride * 0 + 3]
+            except Exception:  # pragma: no cover - keep the check meaningful
+                corner_alpha = top_alpha = None
+        finally:
+            try:
+                os.unlink(png_path)
+            except OSError:
+                pass
+    check("3ai4 поверхность попавера прозрачна по углам (нет тёмного прямоугольника)",
+          corner_alpha == 0, f"corner alpha={corner_alpha}")
+    check("3ai5 панель у верхнего края — рамка 2px (не прозрачно в центре)",
+          top_alpha is not None and top_alpha > 200, f"top alpha={top_alpha}")
     app.on_zoom_choice(app.zoom_rows[info.ZOOM_DEFAULT_INDEX + 1], info.ZOOM_DEFAULT_INDEX + 1)
     pump(40)
     check("3aj выбор следующего процента меняет зум",
