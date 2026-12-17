@@ -2,7 +2,7 @@
 Name=Graphiten Midnight Viewer
 GenericName=Markdown Viewer
 Comment=Минималистичный просмотрщик Markdown в стиле Graphiten
-Exec=graphiten-md-viewer --fullscreen %U
+Exec=graphiten-md-viewer %U
 Icon=io.graphiten.mdviewer
 Terminal=false
 Type=Application

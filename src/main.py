@@ -68,10 +68,10 @@ class ViewerApplication(Adw.Application):
         self.styles = style.StyleManager()
         argv = list(argv if argv is not None else sys.argv[1:])
         windowed = "--window" in argv
-        self.launch_maximized = (
-            not windowed
-            and ("--fullscreen" in argv or os.environ.get("GRAPHITEN_MD_FULLSCREEN", "1") == "1")
-        )
+        self.launch_fullscreen = "--fullscreen" in argv
+        # Default: the window fills the work area (maximized) so the GNOME top
+        # bar stays accessible; --window opens a normal window.
+        self.launch_maximized = not windowed and not self.launch_fullscreen
         argv = [a for a in argv if a not in ("--fullscreen", "--window")]
         self.create_action("zoom-in", self.on_zoom_in)
         self.create_action("zoom-out", self.on_zoom_out)
@@ -264,7 +264,11 @@ class ViewerApplication(Adw.Application):
     def _maybe_maximized(self):
         # Maximized (not fullscreen): the window fills the work area and the
         # GNOME Shell top bar stays visible.
-        if self.launch_maximized and self.window is not None:
+        if self.window is None:
+            return
+        if self.launch_fullscreen:
+            self.window.fullscreen()
+        elif self.launch_maximized:
             self.window.maximize()
 
     def _update_window_shape(self, window, _pspec=None):
